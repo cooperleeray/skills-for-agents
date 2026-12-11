@@ -56,43 +56,6 @@ Then you send that prompt as your next message.
 
 Mid-session works the same way: `/delusional make this plan 10x more efficient` gives you a rewritten prompt, not a rewritten plan. Writing `/delusional` mid-sentence does nothing in Claude Code or Antigravity.
 
-### More examples
-
-**Speed (a big jump in a number)**
-```
-/delusional speed up the search endpoint. p95 is ~800 ms, fixtures are in fixtures/search/
-```
-Expect a target like "under 8 ms". The rule that can't break: identical results on every fixture. The proof: a benchmark before and after.
-
-**Cleanup (removing a lot)**
-```
-/delusional clean up the utils folder
-```
-Expect "delete half of it, or merge into one file", with all tests still passing. The proof: lines and files deleted, plus a green test run.
-
-**Testing (covering everything)**
-```
-/delusional add tests for the bugs we fixed last month
-```
-Expect "every bug ever fixed becomes a test that fails on the old code". The proof: a list of bugs with a matching test for each.
-
-**Correctness (proving every rule)**
-```
-/delusional review the billing module for edge cases
-```
-Expect "find every rule the code assumes without stating, then prove each one or show a case that breaks it". The proof: one proof or one failing case for each rule.
-
-**Plans and docs (not just code)**
-```
-/delusional write a phased plan for the brand foundry, with "what done looks like" for each phase
-```
-Expect a bigger, more specific goal, a rule like "no phase is done without a check you can run", and a proof bar for each phase.
-
-**Codex**
-```
-$delusional make the onboarding flow faster
-```
-
 ### Getting the most out of it
 
 - **Give the starting numbers.** "p95 is 800 ms" or "the plan has 21 requirements" means less looking up and sharper targets.
@@ -162,12 +125,33 @@ A tool that turns meeting notes into tasks in our tracker.
 
 In Codex, use `$delusional` in place of `/delusional`; everything else is the same.
 
+## Quick install (one line per tool)
+
+Copies the latest skill from GitHub into one tool. Rerun the same line to update. It replaces that tool's pinned install, so use either this or the pinned install below.
+
+**Claude Code**
+```sh
+t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t" && mkdir -p ~/.claude/skills && rm -rf ~/.claude/skills/delusional && cp -R "$t/delusional" ~/.claude/skills/
+```
+
+**Codex**
+```sh
+t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t" && mkdir -p ~/.agents/skills && rm -rf ~/.agents/skills/delusional && cp -R "$t/delusional" ~/.agents/skills/
+```
+
+**Antigravity**
+```sh
+t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t" && mkdir -p ~/.gemini/config/skills && rm -rf ~/.gemini/config/skills/delusional && cp -R "$t/delusional" ~/.gemini/config/skills/
+```
+
+Start a new agent session afterwards.
+
 ## Install (pinned to a release)
 
 The tools load a release downloaded from GitHub, not the working copy you edit.
 
 ```sh
-V=v1.0.2
+V=v1.0.3
 B=~/.local/share/agent-skills/skills-for-agents
 git clone --branch $V --depth 1 https://github.com/cooperleeray/skills-for-agents.git $B/$V
 ln -sfn $V $B/current
@@ -197,3 +181,40 @@ done
 ```
 
 All five lines should say PASS.
+
+## More examples
+
+**Speed (a big jump in a number)**
+```
+/delusional speed up the search endpoint. p95 is ~800 ms, fixtures are in fixtures/search/
+```
+Expect a target like "under 8 ms". The rule that can't break: identical results on every fixture. The proof: a benchmark before and after.
+
+**Cleanup (removing a lot)**
+```
+/delusional clean up the utils folder
+```
+Expect "delete half of it, or merge into one file", with all tests still passing. The proof: lines and files deleted, plus a green test run.
+
+**Testing (covering everything)**
+```
+/delusional add tests for the bugs we fixed last month
+```
+Expect "every bug ever fixed becomes a test that fails on the old code". The proof: a list of bugs with a matching test for each.
+
+**Correctness (proving every rule)**
+```
+/delusional review the billing module for edge cases
+```
+Expect "find every rule the code assumes without stating, then prove each one or show a case that breaks it". The proof: one proof or one failing case for each rule.
+
+**Plans and docs (not just code)**
+```
+/delusional write a phased plan for the brand foundry, with "what done looks like" for each phase
+```
+Expect a bigger, more specific goal, a rule like "no phase is done without a check you can run", and a proof bar for each phase.
+
+**Codex**
+```
+$delusional make the onboarding flow faster
+```

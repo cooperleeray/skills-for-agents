@@ -9,7 +9,7 @@
 >
 > [View on X →](https://x.com/poteto/status/2126754224843473374)
 
-Thank you to Thomas [@sourcetms](https://vault.sourcetms.com/s/bAmkCfwaME) on IG for adding this concept to a skill file.
+This skill is adapted from [@poteto](https://x.com/poteto/status/2126754224843473374) from the X post above about "getting delusional" with your agents, as they continue to get more intelligent. and ty Thomas [@sourcetms](https://vault.sourcetms.com/s/bAmkCfwaME)
 
 # skills-for-agents
 
@@ -164,7 +164,7 @@ Start a new agent session afterwards.
 The tools load a release downloaded from GitHub, not the working copy you edit.
 
 ```sh
-V=v1.0.4
+V=v1.0.3
 B=~/.local/share/agent-skills/skills-for-agents
 git clone --branch $V --depth 1 https://github.com/cooperleeray/skills-for-agents.git $B/$V
 ln -sfn $V $B/current

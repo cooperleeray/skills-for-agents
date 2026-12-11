@@ -1,6 +1,7 @@
 ---
 name: delusional
-description: Rewrite a prompt to aim 10x–100x higher before running it. Names the tame ceiling the prompt settles for, the order-of-magnitude lever, the hard invariant that keeps the bold version honest, and the proof bar that shows it worked. Use when the user says "make it delusional", "aim higher", "10x this prompt", or asks to sharpen a prompt before handing it to an agent.
+description: Rewrites a prompt to aim 10x–100x higher. Names the tame ceiling, the order-of-magnitude lever, the hard invariant and the proof bar, then returns the rewritten prompt without running it. Manual only - runs when the user types /delusional <prompt> ($delusional in Codex). Never invoke it on your own.
+argument-hint: <prompt to rewrite>
 disable-model-invocation: true
 ---
 

@@ -1,0 +1,3 @@
+# Codex: never pick this skill on its own; it runs only on an explicit $delusional.
+policy:
+  allow_implicit_invocation: false

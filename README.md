@@ -1,3 +1,16 @@
+<a href="https://x.com/poteto/status/2126754224843473374"><img src="https://pbs.twimg.com/profile_images/2093473719830315008/oo09g1Ov_400x400.jpg" alt="poteto" width="48" height="48" align="left"></a>
+
+> **[@poteto](https://x.com/poteto/status/2126754224843473374)** on X
+>
+> - make this 100x faster
+> - delete half the codebase without breaking anything
+> - turn every bug we've ever fixed into a property test
+> - find all implicit invariants, formally prove them or find counterexamples
+>
+> [View on X →](https://x.com/poteto/status/2126754224843473374)
+
+Thank you to Thomas [@sourcetms](https://vault.sourcetms.com/s/bAmkCfwaME) on IG for adding this concept to a skill file.
+
 # skills-for-agents
 
 Agent skills for Claude Code, Codex and Antigravity. Each skill is a folder with a `SKILL.md`.
@@ -151,7 +164,7 @@ Start a new agent session afterwards.
 The tools load a release downloaded from GitHub, not the working copy you edit.
 
 ```sh
-V=v1.0.3
+V=v1.0.4
 B=~/.local/share/agent-skills/skills-for-agents
 git clone --branch $V --depth 1 https://github.com/cooperleeray/skills-for-agents.git $B/$V
 ln -sfn $V $B/current

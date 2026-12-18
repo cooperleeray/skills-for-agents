@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """
-Deterministic post-flight verifier for meeting-state-compiler (v2.0.1).
-Validates Artifact 1 (.state.md) standalone, or the full 3-artifact suite
-(.state.md + --master .master.md + --summary .summary.md).
+Boundary-only deterministic post-flight verifier for meeting-master (v1.0.0).
+Validates any combination of --master (.master.md), --summary (.summary.md), and --state (.state.md).
+Designed under Agent Cognitive Freedom: checks hard boundaries (100% verbatim quote integrity,
+canonical ID & topic/guardrail parity, [UNSPECIFIED] & defect honesty, zero slash-cramming,
+dynamic summary scaling, .state.md <=25% & handoff consistency, zero exemplar bleed) without
+policing human prose headings or style.
 Zero external dependencies (Python 3.9+ stdlib only).
 Exits 0 on PASS, 1 on FAIL, 2 on input error.
 """
@@ -24,7 +27,7 @@ EXEMPLAR_SENTINELS = [
     "update the barcode SOP",
 ]
 
-REQUIRED_HEADINGS = {
+STATE_REQUIRED_HEADINGS = {
     "phase_0": r"PHASE 0",
     "cat_1_identity": r"1\.\s*Meeting Identity",
     "cat_2_goals": r"2\.\s*Broader Meeting Goals",
@@ -49,27 +52,6 @@ REQUIRED_HEADINGS = {
     "final_gate": r"FINAL GATE",
 }
 
-MASTER_HEADINGS = {
-    "m1_attendees": r"##\s*1\.\s*Attendees",
-    "m2_thruline_goals": r"##\s*2\.\s*Meeting Thru-Line",
-    "m3_takeaways": r"##\s*3\.\s*Key Takeaways",
-    "m4_topics": r"##\s*4\.\s*Major Topics",
-    "m5_decisions": r"##\s*5\.\s*Decisions",
-    "m6_actions": r"##\s*6\.\s*Action Plan",
-    "m7_risks": r"##\s*7\.\s*Risks",
-    "m8_data": r"##\s*8\.\s*Hard Data",
-    "m9_appendix": r"##\s*9\.\s*State Delta",
-}
-
-SUMMARY_HEADINGS = {
-    "s_bottom_line": r"##\s*Bottom Line",
-    "s_takeaways": r"##\s*Key Takeaways",
-    "s_topics": r"##\s*Major Topics",
-    "s_decisions": r"##\s*Decisions",
-    "s_actions": r"##\s*Action Items",
-    "s_risks": r"##\s*Top Risks",
-}
-
 
 def count_words(text: str) -> int:
     return len(re.findall(r"\S+", text))
@@ -77,6 +59,14 @@ def count_words(text: str) -> int:
 
 def count_lexical_words(text: str) -> int:
     return len([w for w in re.findall(r"\S+", text) if not re.fullmatch(r"[#\-*|>]+", w)])
+
+
+def default_summary_max_words(src_words: int) -> int:
+    if src_words <= 0:
+        return 450
+    proportional_cap = round(src_words * 0.35)
+    scaled_cap = round(750 + 0.07 * src_words)
+    return max(min(300, src_words), min(2500, proportional_cap, scaled_cap))
 
 
 def load_transcript_lines(text: str) -> dict[str, str]:
@@ -116,16 +106,19 @@ def extract_quotes(output_text: str, include_blockquotes: bool = False) -> tuple
             seen.add(("INFERRED", q))
             quotes.append({"type": "inferred", "speaker": "", "loc": "", "quote": q})
 
-    # Master blockquotes: > "exact quote" — Speaker (L###)  or  > "exact quote" - Speaker (L###)
+    # Blockquotes: > "exact quote" — Speaker (L###)  (also handles optional curly outer quotes or 2-line attribution)
     if include_blockquotes:
-        pbq = re.compile(r'^\s*>\s*"([^"\n]+)"\s*(?:—|--|-)\s*([^(\n]{2,40}?)\s*\((L\d{2,})\)', re.MULTILINE)
+        pbq = re.compile(
+            r'^\s*>\s*["\u201c]([^"\u201d\n]+)["\u201d]\s*(?:\n\s*>\s*)?(?:—|--|-)\s*\*?\*?([^(\n*]{2,45}?)\*?\*?\s*\((L\d{2,})\)',
+            re.MULTILINE,
+        )
         for m in pbq.finditer(output_text):
             q, spk, loc = m.group(1).strip(), m.group(2).strip(), m.group(3).strip()
             if (loc, q) not in seen and len(q) >= 4:
                 seen.add((loc, q))
                 quotes.append({"type": "blockquote", "speaker": spk, "loc": loc, "quote": q})
 
-    # Detect quoteless citations like (Speaker, L022) or [Speaker | L022]
+    # Detect quoteless citations like (Speaker, L022) or [Speaker | L022] (checked strictly in .state.md)
     p_bad = re.compile(r'\[([A-Za-z][^\[\]\|"]{1,30})\|\s*(L\d{2,})\s*\]|\(([A-Za-z][^(),":\n]{1,30}),\s*(L\d{2,})\)')
     quoteless = [m.group(0) for m in p_bad.finditer(output_text)]
     return quotes, quoteless
@@ -189,6 +182,16 @@ def check_cramming(output_text: str) -> dict:
     }
 
 
+def find_slash_crammed_action_rows(text: str) -> list[str]:
+    """Catch action table rows that pack multiple action IDs into one cell (e.g., | `A7`/`A13` |)."""
+    bad = []
+    pat = re.compile(r"^\|\s*\*?\*?`?A\d+`?\*?\*?\s*(?:/|,|–|-)\s*\*?\*?`?A\d+`?\*?\*?\s*\|")
+    for ln in text.splitlines():
+        if pat.match(ln.strip()):
+            bad.append(ln.strip()[:120])
+    return bad
+
+
 def check_handoff_consistency(output_text: str) -> dict:
     m143 = re.search(r"14\.3\s*Ambiguity.*?(?=14\.4|\n#{2,4}|\Z)", output_text, re.DOTALL | re.IGNORECASE)
     m146 = re.search(r"14\.6\s*Next-Step Triggers.*?(?=14\.7|\n#{2,4}|\Z)", output_text, re.DOTALL | re.IGNORECASE)
@@ -199,8 +202,9 @@ def check_handoff_consistency(output_text: str) -> dict:
     if m7:
         for ln in m7.group(0).splitlines():
             if "[UNSPECIFIED]" in ln:
-                for aid in re.findall(r"\bA\d+\b", ln):
-                    unowned_actions.add(aid)
+                lead = re.match(r"^\s*(?:[-*]\s*)?(?:\*\*`?|`?)(A\d+)\b", ln)
+                if lead:
+                    unowned_actions.add(lead.group(1))
 
     blocked_pool = queued_ids | unowned_actions
     contradictions = []
@@ -236,18 +240,18 @@ def check_defect_coverage(transcript_text: str, output_text: str, section_regex:
     }
 
 
-def extract_defined_ids(state_text: str) -> dict[str, set[str]]:
-    """Extract canonical entity IDs defined in their respective sections of Artifact 1 (.state.md)."""
+def extract_defined_ids_from_state(state_text: str) -> dict[str, set[str]]:
+    """Extract canonical entity IDs defined in their respective sections of .state.md."""
     def section_ids(section_pat: str, next_pat: str, id_pat: str) -> set[str]:
         m = re.search(section_pat + r".*?(?=" + next_pat + r"|\Z)", state_text, re.DOTALL | re.IGNORECASE)
         if not m:
             return set()
-        # Match bullet/line-leading definitions (e.g., "- **Q1**", "**T1**", "`GR1`") to avoid fiscal quarters like Q4 in prose
         found = set(re.findall(r"(?:^|\n)\s*(?:[-*]\s*)?(?:\*\*`?|`)" + f"({id_pat})" + r"(?:`?\*\*|`|\b)", m.group(0)))
         if not found:
             found = set(re.findall(r"(?:^|\n)\s*(?:[-*]\s*)?" + f"({id_pat})" + r"\b", m.group(0)))
         return found
 
+    m_gr = re.search(r"14\.5\s*Unstated Constraints.*?(?=14\.6|\n#{2,4}|\Z)", state_text, re.DOTALL | re.IGNORECASE)
     return {
         "topics": section_ids(r"4\.\s*Signal-Ranked Topics", r"\n#{2,4}\s*(?:PART B|5\.)", r"T\d+"),
         "decisions": section_ids(r"5\.\s*Decisions Made", r"\n#{2,4}\s*6\.", r"D\d+"),
@@ -255,10 +259,15 @@ def extract_defined_ids(state_text: str) -> dict[str, set[str]]:
         "risks": section_ids(r"9\.\s*Risks,\s*Blockers", r"\n#{2,4}\s*10\.", r"R\d+"),
         "tensions": section_ids(r"10\.\s*Unresolved Tensions", r"\n#{2,4}\s*11\.", r"U\d+"),
         "questions": section_ids(r"11\.\s*Open Questions", r"\n#{2,4}\s*12\.", r"Q\d+"),
-        "guardrails": set(re.findall(r"\b(GR\d+)\b", re.search(r"14\.5\s*Unstated Constraints.*?(?=14\.6|\n#{2,4}|\Z)", state_text, re.DOTALL | re.IGNORECASE).group(0)))
-        if re.search(r"14\.5\s*Unstated Constraints", state_text, re.IGNORECASE)
-        else set(),
+        "guardrails": set(re.findall(r"\b(GR\d+)\b", m_gr.group(0))) if m_gr else set(),
     }
+
+
+def extract_spine_from_master(master_text: str) -> dict[str, set[str]]:
+    """Fallback canonical spine extractor from .master.md when running --only human (no .state.md)."""
+    topics = set(re.findall(r"^#{2,4}\s+.*?\b(T\d+)\b(?!\.\d)", master_text, re.MULTILINE))
+    guardrails = set(re.findall(r"\b(GR\d+)\b", master_text))
+    return {"topics": topics, "guardrails": guardrails}
 
 
 def verify_state(tx_text: str, state_text: str, max_ratio: float) -> dict:
@@ -272,7 +281,7 @@ def verify_state(tx_text: str, state_text: str, max_ratio: float) -> dict:
     quotes, quoteless = extract_quotes(state_text, include_blockquotes=False)
     quote_failures, quote_pct, line_pct = validate_quotes(quotes, tx_text, lines_map)
 
-    missing_headings = [k for k, pat in REQUIRED_HEADINGS.items() if not re.search(pat, state_text, re.IGNORECASE)]
+    missing_headings = [k for k, pat in STATE_REQUIRED_HEADINGS.items() if not re.search(pat, state_text, re.IGNORECASE)]
     p0 = re.search(r"(PHASE 0.*?)(?=\n#{2,4}\s*PART A|\Z)", state_text, re.DOTALL | re.IGNORECASE)
     p0_premature = bool(p0 and re.search(r"\b(?:PASS|FAIL)\b", p0.group(1)))
     exemplar_leaks = [s for s in EXEMPLAR_SENTINELS if s.lower() in state_text.lower() and s.lower() not in tx_text.lower()]
@@ -295,7 +304,7 @@ def verify_state(tx_text: str, state_text: str, max_ratio: float) -> dict:
     }
 
     return {
-        "overall_pass": all(checks.values()),
+        "pass": all(checks.values()),
         "checks": checks,
         "metrics": {
             "source_words": src_words,
@@ -307,7 +316,7 @@ def verify_state(tx_text: str, state_text: str, max_ratio: float) -> dict:
             "quote_grounding_pct": quote_pct,
             "exact_line_and_speaker_pct": line_pct,
             "quoteless_citations_count": len(quoteless),
-            "headings_present": f"{len(REQUIRED_HEADINGS) - len(missing_headings)}/{len(REQUIRED_HEADINGS)}",
+            "headings_present": f"{len(STATE_REQUIRED_HEADINGS) - len(missing_headings)}/{len(STATE_REQUIRED_HEADINGS)}",
         },
         "failures": {
             "missing_headings": missing_headings,
@@ -321,34 +330,48 @@ def verify_state(tx_text: str, state_text: str, max_ratio: float) -> dict:
     }
 
 
-def verify_master(tx_text: str, state_text: str, master_text: str, state_filename: str) -> dict:
+def verify_master(
+    tx_text: str,
+    master_text: str,
+    state_text: str | None,
+    state_filename: str | None,
+    summary_filename: str | None,
+) -> dict:
+    src_words = count_words(tx_text)
+    master_words = count_words(master_text)
     lines_map = load_transcript_lines(tx_text)
     quotes, _ = extract_quotes(master_text, include_blockquotes=True)
     quote_failures, quote_pct, line_pct = validate_quotes(quotes, tx_text, lines_map)
 
-    missing_headings = [k for k, pat in MASTER_HEADINGS.items() if not re.search(pat, master_text, re.IGNORECASE)]
-    links_state = state_filename in master_text or ".state.md" in master_text
-
-    defined = extract_defined_ids(state_text)
-    missing_ids: list[str] = []
-    for group in ("topics", "decisions", "actions", "risks", "tensions", "questions", "guardrails"):
-        for cid in sorted(defined[group]):
-            if not re.search(rf"\b{re.escape(cid)}\b", master_text):
-                missing_ids.append(cid)
-
-    state_has_unspec = "[UNSPECIFIED]" in state_text
-    master_preserves_unspec = (not state_has_unspec) or ("[UNSPECIFIED]" in master_text)
-    defects = check_defect_coverage(tx_text, master_text, r"##\s*9\.\s*State Delta.*\Z")
+    min_quotes = 3 if src_words < 1500 else 5
+    slash_crammed = find_slash_crammed_action_rows(master_text)
+    defects = check_defect_coverage(tx_text, master_text)
     exemplar_leaks = [s for s in EXEMPLAR_SENTINELS if s.lower() in master_text.lower() and s.lower() not in tx_text.lower()]
 
-    master_words = count_words(master_text)
+    links_ok = True
+    if state_filename and not (state_filename in master_text or ".state.md" in master_text):
+        links_ok = False
+    if summary_filename and not (summary_filename in master_text or ".summary.md" in master_text):
+        links_ok = False
+
+    missing_ids: list[str] = []
+    unspec_ok = True
+    if state_text is not None:
+        defined = extract_defined_ids_from_state(state_text)
+        for group in ("topics", "decisions", "actions", "risks", "tensions", "questions", "guardrails"):
+            for cid in sorted(defined[group]):
+                if not re.search(rf"\b{re.escape(cid)}\b", master_text):
+                    missing_ids.append(cid)
+        if "[UNSPECIFIED]" in state_text and "[UNSPECIFIED]" not in master_text:
+            unspec_ok = False
+
     checks = {
-        "master_headings_complete": len(missing_headings) == 0,
-        "master_links_state": links_state,
-        "master_quotes_minimum_pass": len(quotes) >= 3,
-        "master_quotes_verbatim_100pct": len(quote_failures) == 0 and len(quotes) >= 3,
+        "master_quotes_minimum_pass": len(quotes) >= min_quotes,
+        "master_quotes_verbatim_100pct": len(quote_failures) == 0 and len(quotes) >= min_quotes,
+        "master_no_slash_crammed_actions": len(slash_crammed) == 0,
+        "master_links_companions": links_ok,
         "master_canonical_id_parity": len(missing_ids) == 0,
-        "master_unspecified_preserved": master_preserves_unspec,
+        "master_unspecified_preserved": unspec_ok,
         "master_defect_coverage": defects["pass"],
         "master_zero_exemplar_bleed": len(exemplar_leaks) == 0,
     }
@@ -357,15 +380,15 @@ def verify_master(tx_text: str, state_text: str, master_text: str, state_filenam
         "checks": checks,
         "metrics": {
             "master_words": master_words,
+            "master_vs_source_pct": round((master_words / src_words) * 100.0, 2) if src_words else 0.0,
             "quotes_extracted": len(quotes),
             "quote_grounding_pct": quote_pct,
             "exact_line_and_speaker_pct": line_pct,
-            "headings_present": f"{len(MASTER_HEADINGS) - len(missing_headings)}/{len(MASTER_HEADINGS)}",
         },
         "failures": {
-            "missing_headings": missing_headings,
             "missing_canonical_ids": missing_ids,
             "quote_failures": quote_failures[:15],
+            "slash_crammed_rows": slash_crammed[:10],
             "defect_issue": defects["issue"],
             "exemplar_leaks": exemplar_leaks,
         },
@@ -374,32 +397,51 @@ def verify_master(tx_text: str, state_text: str, master_text: str, state_filenam
 
 def verify_summary(
     tx_text: str,
-    state_text: str,
     summary_text: str,
-    state_filename: str,
+    state_text: str | None,
+    state_filename: str | None,
     master_text: str | None,
     master_filename: str | None,
     summary_max_words: int,
 ) -> dict:
-    missing_headings = [k for k, pat in SUMMARY_HEADINGS.items() if not re.search(pat, summary_text, re.IGNORECASE)]
-    links_state = state_filename in summary_text or ".state.md" in summary_text
+    src_words = count_words(tx_text)
+    summary_raw_words = count_words(summary_text)
+    summary_words = count_lexical_words(summary_text)
+    master_words = count_lexical_words(master_text) if master_text else None
+    lines_map = load_transcript_lines(tx_text)
+
+    quotes, _ = extract_quotes(summary_text, include_blockquotes=True)
+    quote_failures, quote_pct, line_pct = validate_quotes(quotes, tx_text, lines_map)
+    min_quotes = 1 if src_words < 1000 else 2
+
+    slash_crammed = find_slash_crammed_action_rows(summary_text)
+    links_state = (state_filename is None) or (state_filename in summary_text or ".state.md" in summary_text)
     links_master = (master_filename is None) or (master_filename in summary_text or ".master.md" in summary_text)
 
-    defined = extract_defined_ids(state_text)
+    if state_text is not None:
+        defined = extract_defined_ids_from_state(state_text)
+        ref_has_unspec = "[UNSPECIFIED]" in state_text
+    elif master_text is not None:
+        defined = extract_spine_from_master(master_text)
+        ref_has_unspec = "[UNSPECIFIED]" in master_text
+    else:
+        defined = {"topics": set(), "guardrails": set()}
+        ref_has_unspec = False
+
     missing_topics = sorted(cid for cid in defined["topics"] if not re.search(rf"\b{re.escape(cid)}\b", summary_text))
     missing_guardrails = sorted(cid for cid in defined["guardrails"] if not re.search(rf"\b{re.escape(cid)}\b", summary_text))
 
-    summary_words = count_words(summary_text)
-    master_words = count_words(master_text) if master_text else None
     ratio_vs_master = round((summary_words / master_words) * 100.0, 2) if master_words else None
-    compression_ok = summary_words <= summary_max_words and (master_words is None or summary_words <= master_words * 0.55)
+    smaller_than_master = (master_words is None) or (src_words < 1200) or (summary_words <= master_words * 0.65)
+    compression_ok = summary_words <= summary_max_words and smaller_than_master
 
-    state_has_unspec = "[UNSPECIFIED]" in state_text
-    summary_preserves_unspec = (not state_has_unspec) or ("[UNSPECIFIED]" in summary_text)
+    summary_preserves_unspec = (not ref_has_unspec) or ("[UNSPECIFIED]" in summary_text)
     exemplar_leaks = [s for s in EXEMPLAR_SENTINELS if s.lower() in summary_text.lower() and s.lower() not in tx_text.lower()]
 
     checks = {
-        "summary_headings_complete": len(missing_headings) == 0,
+        "summary_quotes_minimum_pass": len(quotes) >= min_quotes,
+        "summary_quotes_verbatim_100pct": len(quote_failures) == 0 and len(quotes) >= min_quotes,
+        "summary_no_slash_crammed_actions": len(slash_crammed) == 0,
         "summary_links_companions": links_state and links_master,
         "summary_topic_parity": len(missing_topics) == 0,
         "summary_guardrail_parity": len(missing_guardrails) == 0,
@@ -411,66 +453,77 @@ def verify_summary(
         "pass": all(checks.values()),
         "checks": checks,
         "metrics": {
-            "summary_words": summary_words,
+            "summary_words_lexical": summary_words,
+            "summary_words_raw": summary_raw_words,
             "summary_max_words": summary_max_words,
+            "summary_vs_source_pct": round((summary_words / src_words) * 100.0, 2) if src_words else 0.0,
             "summary_vs_master_pct": ratio_vs_master,
-            "headings_present": f"{len(SUMMARY_HEADINGS) - len(missing_headings)}/{len(SUMMARY_HEADINGS)}",
+            "quotes_extracted": len(quotes),
+            "quote_grounding_pct": quote_pct,
+            "exact_line_and_speaker_pct": line_pct,
         },
         "failures": {
-            "missing_headings": missing_headings,
             "missing_topics": missing_topics,
             "missing_guardrails": missing_guardrails,
+            "quote_failures": quote_failures[:15],
+            "slash_crammed_rows": slash_crammed[:10],
             "exemplar_leaks": exemplar_leaks,
         },
     }
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Deterministic verifier for Meeting State-Compiler (1-file or 3-artifact suite).")
-    parser.add_argument("transcript", help="Path to lined transcript file")
-    parser.add_argument("output", help="Path to compiled state output (.state.md)")
-    parser.add_argument("--master", help="Optional path to Master Meeting Document (.master.md)")
-    parser.add_argument("--summary", help="Optional path to High-Level Meeting Summary (.summary.md)")
-    parser.add_argument("--max-ratio", type=float, default=25.0, help="Hard raw wc -w compression ceiling %% for .state.md (default: 25.0)")
-    parser.add_argument("--summary-max-words", type=int, default=650, help="Hard word ceiling for .summary.md (default: 650)")
+    parser = argparse.ArgumentParser(description="Boundary-only deterministic verifier for meeting-master (1 to 3 artifacts).")
+    parser.add_argument("transcript", help="Path to L###-lined transcript file")
+    parser.add_argument("--master", help="Path to Master Meeting Record (.master.md)")
+    parser.add_argument("--summary", help="Path to Executive Meeting Brief (.summary.md)")
+    parser.add_argument("--state", help="Path to Compiled State Record (.state.md)")
+    parser.add_argument("--max-ratio", type=float, default=25.0, help="Hard raw wc -w ceiling %% for .state.md (default: 25.0)")
+    parser.add_argument("--summary-max-words", type=int, default=None, help="Override scaled word ceiling for .summary.md")
     args = parser.parse_args()
 
+    if not any([args.master, args.summary, args.state]):
+        print(json.dumps({"error": "Provide at least one of --master, --summary, or --state"}), file=sys.stderr)
+        return 2
+
     tx_path = Path(args.transcript).expanduser().resolve()
-    state_path = Path(args.output).expanduser().resolve()
     if not tx_path.is_file():
         print(json.dumps({"error": f"Transcript file not found: {tx_path}"}), file=sys.stderr)
         return 2
-    if not state_path.is_file():
-        print(json.dumps({"error": f"Compiled state file not found: {state_path}"}), file=sys.stderr)
-        return 2
 
     tx_text = tx_path.read_text(encoding="utf-8", errors="replace").lstrip("\ufeff")
-    state_text = state_path.read_text(encoding="utf-8", errors="replace")
+    src_words = count_words(tx_text)
+    summary_cap = args.summary_max_words if args.summary_max_words is not None else default_summary_max_words(src_words)
 
-    res = verify_state(tx_text, state_text, args.max_ratio)
+    def read_opt(p: str | None, label: str) -> tuple[str | None, str | None]:
+        if not p:
+            return None, None
+        path = Path(p).expanduser().resolve()
+        if not path.is_file():
+            print(json.dumps({"error": f"{label} file not found: {path}"}), file=sys.stderr)
+            sys.exit(2)
+        return path.read_text(encoding="utf-8", errors="replace"), path.name
 
-    master_text = None
-    master_name = None
-    if args.master:
-        mp = Path(args.master).expanduser().resolve()
-        if not mp.is_file():
-            print(json.dumps({"error": f"Master document file not found: {mp}"}), file=sys.stderr)
-            return 2
-        master_text = mp.read_text(encoding="utf-8", errors="replace")
-        master_name = mp.name
-        m_res = verify_master(tx_text, state_text, master_text, state_path.name)
+    master_text, master_name = read_opt(args.master, "Master")
+    summary_text, summary_name = read_opt(args.summary, "Summary")
+    state_text, state_name = read_opt(args.state, "State")
+
+    res: dict = {"overall_pass": True, "source_words": src_words}
+
+    if master_text is not None:
+        m_res = verify_master(tx_text, master_text, state_text, state_name, summary_name)
         res["master"] = m_res
         res["overall_pass"] = res["overall_pass"] and m_res["pass"]
 
-    if args.summary:
-        sp = Path(args.summary).expanduser().resolve()
-        if not sp.is_file():
-            print(json.dumps({"error": f"Summary file not found: {sp}"}), file=sys.stderr)
-            return 2
-        summary_text = sp.read_text(encoding="utf-8", errors="replace")
-        s_res = verify_summary(tx_text, state_text, summary_text, state_path.name, master_text, master_name, args.summary_max_words)
+    if summary_text is not None:
+        s_res = verify_summary(tx_text, summary_text, state_text, state_name, master_text, master_name, summary_cap)
         res["summary"] = s_res
         res["overall_pass"] = res["overall_pass"] and s_res["pass"]
+
+    if state_text is not None:
+        st_res = verify_state(tx_text, state_text, args.max_ratio)
+        res["state"] = st_res
+        res["overall_pass"] = res["overall_pass"] and st_res["pass"]
 
     print(json.dumps(res, indent=2))
     return 0 if res["overall_pass"] else 1

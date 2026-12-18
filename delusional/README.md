@@ -162,7 +162,7 @@ Start a new agent session afterwards.
 Installs directly from an immutable GitHub release tag as real directories inside each tool's native skills root (never from a local working copy, and avoiding `~/.local/share/` symlinks that Antigravity's workspace security boundary blocks):
 
 ```sh
-V=v1.1.0
+V=v2.0.0
 t=$(mktemp -d) && git clone -q --branch "$V" --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t"
 for d in ~/.claude/skills ~/.agents/skills ~/.gemini/config/skills; do
   mkdir -p "$d" && rm -rf "$d/delusional" && cp -R "$t/delusional" "$d/delusional"
@@ -174,7 +174,7 @@ rm -rf "$t"
 - `~/.agents/skills`: Codex (and T3 Code on Codex backend)
 - `~/.gemini/config/skills`: Antigravity
 
-**Upgrade / Roll back:** rerun the snippet above with any release tag (e.g., `V=v1.1.0` or `V=v1.0.3`), then start a new agent session.
+**Upgrade / Roll back:** rerun the snippet above with any release tag (e.g., `V=v2.0.0` or `V=v1.1.0`), then start a new agent session.
 
 ## Check the install
 

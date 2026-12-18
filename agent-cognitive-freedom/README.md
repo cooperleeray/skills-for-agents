@@ -83,7 +83,7 @@ Start a new agent session afterwards.
 Installs directly from an immutable GitHub release tag as real directories inside each tool's native skills root (avoiding `~/.local/share/` symlinks blocked by Antigravity's workspace security boundary):
 
 ```sh
-V=v1.1.0
+V=v2.0.0
 t=$(mktemp -d) && git clone -q --branch "$V" --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t"
 for d in ~/.claude/skills ~/.agents/skills ~/.gemini/config/skills; do
   mkdir -p "$d" && rm -rf "$d/agent-cognitive-freedom" && cp -R "$t/agent-cognitive-freedom" "$d/agent-cognitive-freedom"

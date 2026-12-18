@@ -1,3 +1,0 @@
-# Codex: allow both explicit ($meeting-state-compiler) and implicit activation on meeting transcript compilation tasks.
-policy:
-  allow_implicit_invocation: true

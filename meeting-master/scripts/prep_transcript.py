@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Pre-flight transcript normalizer and budget calculator for meeting-state-compiler.
+Pre-flight transcript normalizer and dynamic budget calculator for meeting-master (v1.0.0).
 Zero external dependencies (Python 3.9+ stdlib only). Read-only on source transcripts.
 Supports: already-numbered .txt/.md, WebVTT (.vtt), SubRip (.srt), raw speaker text, or stdin ('-').
 """
@@ -23,6 +23,19 @@ HTML_TAG = re.compile(r"<[^>]+>")
 
 def count_words(text: str) -> int:
     return len(re.findall(r"\S+", text))
+
+
+def compute_summary_budget(src_words: int) -> tuple[int, str]:
+    """Scale Executive Brief lexical-word ceiling smoothly with meeting size (never a rigid 650w wall)."""
+    if src_words <= 0:
+        return 450, "250-400"
+    proportional_cap = round(src_words * 0.35)
+    scaled_cap = round(750 + 0.07 * src_words)
+    max_words = min(2500, proportional_cap, scaled_cap)
+    max_words = max(min(300, src_words), max_words)
+    low = max(150, round(max_words * 0.62))
+    high = max(low + 50, round(max_words * 0.90))
+    return max_words, f"{low}-{high}"
 
 
 def format_mmss(ts_prefix: str | None, mmss: str) -> str:
@@ -99,12 +112,15 @@ def normalize_to_lined(text: str, fmt: str) -> str:
                 ts = f"{int(parts[0]) * 60 + int(parts[1]):02d}:{parts[2]}" if len(parts) == 3 else raw_ts
                 turns.append((ts, rest))
             else:
-                turns.append(("00:00", s))
+                turns.append(("", s))
 
     pad = max(3, len(str(len(turns))))
     out_lines = []
     for idx, (ts, content) in enumerate(turns, start=1):
-        out_lines.append(f"L{idx:0{pad}d} [{ts}] {content}")
+        if ts:
+            out_lines.append(f"L{idx:0{pad}d} [{ts}] {content}")
+        else:
+            out_lines.append(f"L{idx:0{pad}d} {content}")
     return "\n".join(out_lines) + "\n"
 
 
@@ -123,7 +139,7 @@ def scan_defects(lined_text: str) -> list[dict]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Pre-flight prep and word-budget calculator for meeting transcripts.")
+    parser = argparse.ArgumentParser(description="Pre-flight prep and dynamic budget calculator for meeting-master.")
     parser.add_argument("input", help="Path to transcript (.txt, .md, .vtt, .srt) or '-' for stdin")
     parser.add_argument("--out-normalized", help="Write L###-normalized copy here if input lacks L### prefixes")
     args = parser.parse_args()
@@ -158,6 +174,9 @@ def main() -> int:
     turn_ids = [m.group(1) for ln in lined_text.splitlines() if (m := re.match(r"^(L\d+)\b", ln.strip()))]
     src_words = count_words(lined_text)
     defects = scan_defects(lined_text)
+    summary_max_words, summary_target_range = compute_summary_budget(src_words)
+    state_target_21 = math.floor(src_words * 0.21)
+    state_hard_25 = math.floor(src_words * 0.25)
 
     report = {
         "source": src_label,
@@ -168,8 +187,13 @@ def main() -> int:
         "turn_count": len(turn_ids),
         "last_turn_id": turn_ids[-1] if turn_ids else None,
         "source_words": src_words,
-        "target_cap_21pct": math.floor(src_words * 0.21),
-        "hard_cap_25pct": math.floor(src_words * 0.25),
+        "master_policy": "uncompressed",
+        "summary_target_range": summary_target_range,
+        "summary_max_words": summary_max_words,
+        "state_target_cap_21pct": state_target_21,
+        "state_hard_cap_25pct": state_hard_25,
+        "target_cap_21pct": state_target_21,
+        "hard_cap_25pct": state_hard_25,
         "defect_marker_lines": defects,
         "defect_marker_count": sum(len(d["markers"]) for d in defects),
     }

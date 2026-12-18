@@ -4,7 +4,7 @@
 [![Codex](https://img.shields.io/badge/Codex-supported-10A37F?style=flat-square)](https://openai.com)
 [![Antigravity](https://img.shields.io/badge/Antigravity-supported-4285F4?style=flat-square)](https://antigravity.google)
 [![T3 Code](https://img.shields.io/badge/T3_Code-supported-EC4899?style=flat-square)](https://t3.codes)
-![Release](https://img.shields.io/badge/release-v1.1.0-1F2937?style=flat-square)
+![Release](https://img.shields.io/badge/release-v2.0.0-1F2937?style=flat-square)
 ![Skills](https://img.shields.io/badge/skills-3-1F2937?style=flat-square)
 
 Portable, self-contained agent skills for **Claude Code**, **Codex**, **Antigravity**, and **T3 Code** (Desktop/IDE & CLI).  
@@ -18,7 +18,7 @@ Each skill lives in its own top-level folder with a `SKILL.md` definition, a ded
 |---|---|---|---|---|---|
 | **[`agent-cognitive-freedom`](agent-cognitive-freedom/README.md)** | Design & audit workflows, skills, rules, and specs for **low bloat, high result** (intent + DONE first, clear hard boundaries, earn every layer, honor locked rulings) | Auto + Manual | `/agent-cognitive-freedom` | `$agent-cognitive-freedom` | [`README.md`](agent-cognitive-freedom/README.md) · [`SKILL.md`](agent-cognitive-freedom/SKILL.md) · [`Standard`](agent-cognitive-freedom/references/COGNITIVE-FREEDOM-STANDARD.md) |
 | **[`delusional`](delusional/README.md)** | Rewrite a prompt to aim **10x–100x higher** with a tame ceiling, lever, hard invariant, and proof bar — outputs the sharper prompt and stops | Manual only | `/delusional` | `$delusional` | [`README.md`](delusional/README.md) · [`SKILL.md`](delusional/SKILL.md) · [`openai.yaml`](delusional/agents/openai.yaml) |
-| **[`meeting-state-compiler`](meeting-state-compiler/README.md)** (`v2.0.1`) | Turn messy meeting transcripts (`.txt`, `.md`, `.vtt`, `.srt`) into a verified **3-file Meeting Intelligence Suite** in one command: Executive Summary (`.summary.md`), standalone Master Document (`.master.md`), and machine-exact State Record (`.state.md`, `≤25%` length, `100%` verbatim quotes) | Auto + Manual | `/meeting-state-compiler` | `$meeting-state-compiler` | [`README.md`](meeting-state-compiler/README.md) · [`SKILL.md`](meeting-state-compiler/SKILL.md) · [`Specs`](meeting-state-compiler/references/) · [`Scripts`](meeting-state-compiler/scripts/) |
+| **[`meeting-master`](meeting-master/README.md)** (`v1.0.0`) | Turn messy meeting transcripts (`.txt`, `.md`, `.vtt`, `.srt`) into a verified **3-file Meeting Intelligence Suite** via a Narrative-First two-engine pipeline: uncompressed human Master Record (`.master.md`), scaled Executive Brief with signature quotes (`.summary.md`), and decoupled `≤25%` Machine State Record (`.state.md`) | Auto + Manual | `/meeting-master` | `$meeting-master` | [`README.md`](meeting-master/README.md) · [`SKILL.md`](meeting-master/SKILL.md) · [`Specs`](meeting-master/references/) · [`Scripts`](meeting-master/scripts/) |
 
 ---
 
@@ -55,19 +55,19 @@ Each skill lives in its own top-level folder with a `SKILL.md` definition, a ded
 
 </details>
 
-### [`meeting-state-compiler`](meeting-state-compiler/README.md) (`v2.0.1`)
-> **One-command 3-artifact meeting intelligence suite for executives, teams, and downstream agents.**  
-> Running `/meeting-state-compiler` (or `$meeting-state-compiler`) automatically compiles and verifies three synchronized markdown files from a single source of truth: a **45–60s Executive Summary** (`.summary.md`), a **standalone Master Meeting Document** with curated verbatim blockquotes (`.master.md`), and a **`≤25%` machine-exact Compiled State Record** (`.state.md`) with full 7-block agent handoff.
+### [`meeting-master`](meeting-master/README.md) (`v1.0.0`)
+> **Narrative-first, two-engine meeting intelligence suite for humans and downstream agents.**  
+> Supersedes `meeting-state-compiler`. Running `/meeting-master` (or `$meeting-master`) first authors an uncompressed, human-grade **Master Meeting Record** (`.master.md`) and a scaled, quote-enriched **Executive Brief** (`.summary.md`) straight from the raw transcript — then runs a cleanly decoupled **Machine State Compiler** (`.state.md`, `≤25%`, 7-block agent handoff) with 5-signal catch-and-backfill and boundary-only verification.
 
 <details>
 <summary>Quick peek — when to reach for it</summary>
 
-- Turning raw Zoom/Teams/Otter `.vtt`/`.srt`/`.txt` transcripts into a 45–60s executive summary + standalone master document + agent-ready state record in one shot
-- Extracting decisions, mid-call reversals, unowned `[UNSPECIFIED]` tasks, quiet dissent, and `"DO NOT"` guardrails with `100%` verbatim quote grounding across all files
+- Turning long Zoom/Teams/Google Meet/Otter `.vtt`/`.srt`/`.txt`/`.md` transcripts into an enjoyable, deeply reasoned Master Record + scaled Executive Brief with vivid verbatim quotes
+- Capturing mid-call reversals, rejected alternatives, unowned `[UNSPECIFIED]` tasks, soft promises, quiet dissent, and `"DO NOT"` guardrails with `100%` exact quote grounding
 - Giving downstream PRD, Linear, Plane, or Asana agents complete narrative + machine-graph context (`.master.md` + `.state.md`) without reopening the transcript
 
-→ Full guide, 3-artifact matrix, flags, examples, and install steps in [`meeting-state-compiler/README.md`](meeting-state-compiler/README.md)  
-→ Canonical specs in [`meeting-state-compiler/references/compiler-spec.md`](meeting-state-compiler/references/compiler-spec.md) and [`meeting-state-compiler/references/human-docs-spec.md`](meeting-state-compiler/references/human-docs-spec.md)
+→ Full guide, 3-artifact matrix, flags, examples, and install steps in [`meeting-master/README.md`](meeting-master/README.md)  
+→ Canonical specs in [`meeting-master/references/narrative-master-spec.md`](meeting-master/references/narrative-master-spec.md) and [`meeting-master/references/state-compiler-spec.md`](meeting-master/references/state-compiler-spec.md)
 
 </details>
 
@@ -88,17 +88,17 @@ skills-for-agents/
 │   ├── SKILL.md                                       # Skill definition (manual-only)
 │   └── agents/
 │       └── openai.yaml                                # Codex explicit-only invocation policy
-└── meeting-state-compiler/                            # v2.0.1 (3-artifact suite)
-    ├── README.md                                      # Operator-first guide, 3-artifact matrix, flags & install
-    ├── SKILL.md                                       # Skill definition (5-step compile-first pipeline)
+└── meeting-master/                                    # v1.0.0 (Narrative-first 3-artifact suite)
+    ├── README.md                                      # Operator guide, 3-artifact matrix, flags & install
+    ├── SKILL.md                                       # Lean cognitive-freedom orchestrator (Pass 1 -> Pass 2 -> Verify)
     ├── agents/
     │   └── openai.yaml                                # Codex invocation policy
     ├── references/
-    │   ├── compiler-spec.md                           # Artifact 1 (.state.md) canonical spec & rubric
-    │   └── human-docs-spec.md                         # Artifacts 2 & 3 (.master.md & .summary.md) spec & parity rules
+    │   ├── narrative-master-spec.md                   # Engine 1: .master.md & .summary.md (loaded FIRST)
+    │   └── state-compiler-spec.md                     # Engine 2: .state.md machine compiler & backfill (loaded SECOND)
     └── scripts/
-        ├── prep_transcript.py                         # Pre-flight word budget, defect scan & VTT/SRT normalizer
-        └── verify_compilation.py                      # Post-flight deterministic verifier (.state.md + --master/--summary suite)
+        ├── prep_transcript.py                         # Pre-flight VTT/SRT normalizer, scaled budgets & defect scan
+        └── verify_suite.py                            # Boundary-only post-flight verifier (1 to 3 artifacts)
 ```
 
 ---
@@ -109,17 +109,17 @@ Copy **all skills** from `main` into your tool in one line (rerun to update):
 
 **Claude Code** (`~/.claude/skills`)
 ```sh
-t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t" && mkdir -p ~/.claude/skills && for s in agent-cognitive-freedom delusional meeting-state-compiler; do rm -rf ~/.claude/skills/"$s" && cp -R "$t/$s" ~/.claude/skills/; done && rm -rf "$t"
+t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t" && mkdir -p ~/.claude/skills && for s in agent-cognitive-freedom delusional meeting-master; do rm -rf ~/.claude/skills/"$s" && cp -R "$t/$s" ~/.claude/skills/; done && rm -rf "$t"
 ```
 
 **Codex** (`~/.agents/skills`)
 ```sh
-t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t" && mkdir -p ~/.agents/skills && for s in agent-cognitive-freedom delusional meeting-state-compiler; do rm -rf ~/.agents/skills/"$s" && cp -R "$t/$s" ~/.agents/skills/; done && rm -rf "$t"
+t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t" && mkdir -p ~/.agents/skills && for s in agent-cognitive-freedom delusional meeting-master; do rm -rf ~/.agents/skills/"$s" && cp -R "$t/$s" ~/.agents/skills/; done && rm -rf "$t"
 ```
 
 **Antigravity** (`~/.gemini/config/skills`)
 ```sh
-t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t" && mkdir -p ~/.gemini/config/skills && for s in agent-cognitive-freedom delusional meeting-state-compiler; do rm -rf ~/.gemini/config/skills/"$s" && cp -R "$t/$s" ~/.gemini/config/skills/; done && rm -rf "$t"
+t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t" && mkdir -p ~/.gemini/config/skills && for s in agent-cognitive-freedom delusional meeting-master; do rm -rf ~/.gemini/config/skills/"$s" && cp -R "$t/$s" ~/.gemini/config/skills/; done && rm -rf "$t"
 ```
 
 > [!NOTE]
@@ -132,14 +132,14 @@ t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-
 
 ## Pinned Install (Immutable GitHub Release Across All Tools — Recommended)
 
-Install all skills directly from an immutable **GitHub release tag** (e.g., `v1.1.0`) as real directories inside each surface's native skills root:
+Install all skills directly from an immutable **GitHub release tag** (e.g., `v2.0.0`) as real directories inside each surface's native skills root:
 
 ```sh
-V=v1.1.0
+V=v2.0.0
 t=$(mktemp -d) && git clone -q --branch "$V" --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t"
 for d in ~/.claude/skills ~/.agents/skills ~/.gemini/config/skills; do
   mkdir -p "$d"
-  for s in agent-cognitive-freedom delusional meeting-state-compiler; do
+  for s in agent-cognitive-freedom delusional meeting-master; do
     rm -rf "$d/$s" && cp -R "$t/$s" "$d/$s"
   done
 done
@@ -149,8 +149,8 @@ rm -rf "$t"
 > [!WARNING]
 > **Do NOT symlink skills into `~/.local/share/` on Antigravity.** In workspace-scoped Antigravity sessions, `read_file` dereferences symlinks (`realpath`) before evaluating permissions; targets resolving inside `~/.local/share/` match a hardcoded system protection boundary and are denied. Installing real directories directly inside `~/.gemini/config/skills/`, `~/.agents/skills/`, and `~/.claude/skills/` from a pinned GitHub release tag works cleanly across every surface (Desktop/IDE & CLI).
 
-- **Upgrade:** rerun the snippet with the new release tag (`V=v1.2.0`).
-- **Roll back:** rerun the snippet with any prior release tag (`V=v1.1.0` or `V=meeting-state-compiler-v2.0.0`).
+- **Upgrade:** rerun the snippet with the new release tag (`V=v2.1.0`).
+- **Roll back:** rerun the snippet with any prior release tag (`V=v2.0.0`, or `V=v1.1.0` for legacy `meeting-state-compiler`).
 - **Verify:** check each skill's `Check the install` snippet in its `README.md`.
 
 ---

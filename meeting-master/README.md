@@ -2,7 +2,7 @@
 
 # meeting-master
 
-![Version](https://img.shields.io/badge/version-v1.0.0-1F2937?style=flat-square)
+![Version](https://img.shields.io/badge/version-v1.0.1-1F2937?style=flat-square)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-CLI_%26_Desktop-6B4FBB?style=flat-square)](https://docs.anthropic.com)
 [![Codex](https://img.shields.io/badge/Codex-CLI_%26_Desktop-10A37F?style=flat-square)](https://openai.com)
 [![Antigravity](https://img.shields.io/badge/Antigravity-CLI_%26_IDE-4285F4?style=flat-square)](https://antigravity.google)
@@ -148,10 +148,10 @@ t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-
 Start a new agent session afterwards.
 
 ### Pinned install (immutable GitHub release across all surfaces — Recommended)
-Clones directly from the immutable GitHub release tag (`v2.0.0` or `meeting-master-v1.0.0`) and installs real directories inside each surface's native skills root (zero `~/.local/share/` symlinks, which Antigravity blocks in workspace sessions):
+Clones directly from the immutable GitHub release tag (`v2.0.1` or `meeting-master-v1.0.1`) and installs real directories inside each surface's native skills root (zero `~/.local/share/` symlinks, which Antigravity blocks in workspace sessions):
 
 ```sh
-V=v2.0.0
+V=v2.0.1
 t=$(mktemp -d) && git clone -q --branch "$V" --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t"
 for d in ~/.claude/skills ~/.agents/skills ~/.gemini/config/skills; do
   mkdir -p "$d" && rm -rf "$d/meeting-master" && cp -R "$t/meeting-master" "$d/meeting-master"
@@ -187,14 +187,14 @@ SKILL_DIR=~/.gemini/config/skills/meeting-master
 ```
 
 #### 1. `scripts/prep_transcript.py`
-Pre-flight `.vtt`/`.srt`/UTF-8 BOM -> `L###` normalizer, dynamic budget calculator, and audio-defect scanner.
+Pre-flight `.md` (preserves `#` headings verbatim, strips leading YAML frontmatter), `.vtt`, `.srt`, and UTF-8 BOM -> `L###` normalizer, dynamic budget calculator, and audio-defect scanner.
 
 | Argument / Flag | Required | Description |
 |---|---|---|
 | `<input>` | Yes | Path to `.txt`, `.md`, `.vtt`, or `.srt` transcript, or `-` for stdin |
-| `--out-normalized <path>` | No | Write an `L001 [MM:SS] ...` normalized copy here if input lacks `L###` prefixes |
+| `--out-normalized <path>` | No | Write an `L001 ...` normalized copy here if input lacks `L###` prefixes (or has stripped YAML frontmatter) |
 
-**Outputs:** JSON with `format_detected`, `turn_count`, `source_words`, `master_policy` (`"uncompressed"`), `summary_target_range`, `summary_max_words`, `state_target_cap_21pct`, `state_hard_cap_25pct`, `defect_marker_lines`, and `compile_target_path`.
+**Outputs:** JSON with `format_detected`, `frontmatter_detected`, `frontmatter_lines`, `turn_count`, `source_words`, `master_policy` (`"uncompressed"`), `summary_target_range`, `summary_max_words`, `state_target_cap_21pct`, `state_hard_cap_25pct`, `recommended_state_max_ratio`, `small_transcript_hint`, `defect_marker_lines`, and `compile_target_path`.
 
 #### 2. `scripts/verify_suite.py`
 Boundary-only deterministic post-flight verifier supporting any combination of `--master`, `--summary`, and `--state`.
@@ -243,9 +243,10 @@ python3 -B "$SKILL_DIR/scripts/verify_suite.py" /tmp/call_lined.txt \
 
 ## Files
 
-- [`SKILL.md`](SKILL.md) — Skill definition (`v1.0.0`), progressive two-engine pipeline, routing & options
+- [`SKILL.md`](SKILL.md) — Skill definition (`v1.0.1`), progressive two-engine pipeline, routing & options
+- [`CHANGELOG.md`](CHANGELOG.md) — Version history starting with the two-engine architecture & rename
 - [`references/narrative-master-spec.md`](references/narrative-master-spec.md) — Engine 1 specification (`.master.md` & `.summary.md`)
 - [`references/state-compiler-spec.md`](references/state-compiler-spec.md) — Engine 2 specification (`.state.md` machine compiler & 5-signal backfill)
-- [`scripts/prep_transcript.py`](scripts/prep_transcript.py) — Pre-flight `.vtt`/`.srt`/BOM normalizer, dynamic budget calculator & defect scanner
+- [`scripts/prep_transcript.py`](scripts/prep_transcript.py) — Pre-flight `.md`/`.vtt`/`.srt`/BOM normalizer (YAML frontmatter + heading-preserving), dynamic budget calculator & defect scanner
 - [`scripts/verify_suite.py`](scripts/verify_suite.py) — Boundary-only deterministic post-flight verifier for 1 to 3 artifacts
 - [`agents/openai.yaml`](agents/openai.yaml) — Codex invocation policy (`allow_implicit_invocation: true`)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Boundary-only deterministic post-flight verifier for meeting-master (v1.0.0).
+Boundary-only deterministic post-flight verifier for meeting-master (v1.0.1).
 Validates any combination of --master (.master.md), --summary (.summary.md), and --state (.state.md).
 Designed under Agent Cognitive Freedom: checks hard boundaries (100% verbatim quote integrity,
 canonical ID & topic/guardrail parity, [UNSPECIFIED] & defect honesty, zero slash-cramming,
@@ -153,7 +153,8 @@ def validate_quotes(quotes: list[dict], tx_text: str, lines_map: dict[str, str])
             if line_str and q in line_str:
                 spk_tokens = [t.lower() for t in re.findall(r"[A-Za-z]+", spk) if len(t) > 1]
                 after_prefix = re.sub(r"^L\d+\s*(?:\[\d{1,3}:\d{2}(?::\d{2})?\])?\s*", "", line_str)
-                header_part = after_prefix.split(":", 1)[0].lower() if ":" in after_prefix else ""
+                is_md_heading = after_prefix.lstrip().startswith("#")
+                header_part = "" if is_md_heading else (after_prefix.split(":", 1)[0].lower() if ":" in after_prefix else "")
                 if spk_tokens and header_part and not any(t in header_part for t in spk_tokens):
                     quote_failures.append({"issue": "wrong_speaker_on_line", "loc": lid, "cited_speaker": spk, "quote": q})
                 else:

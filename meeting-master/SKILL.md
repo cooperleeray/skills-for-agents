@@ -10,10 +10,10 @@ description: >-
 license: MIT
 compatibility: claude, codex, antigravity, t3-code
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
-# Meeting Master (`v1.0.0`)
+# Meeting Master (`v1.0.1`)
 
 Turns any raw meeting transcript into a **verified 3-file Meeting Intelligence Suite** — engineered under the **Agent Cognitive Freedom Standard** so human documents read like an insightful, enjoyable Chief-of-Staff briefing while machine state stays compact and deterministic:
 

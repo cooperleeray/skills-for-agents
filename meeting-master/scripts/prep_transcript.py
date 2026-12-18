@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-Pre-flight transcript normalizer and dynamic budget calculator for meeting-master (v1.0.0).
+Pre-flight transcript normalizer and dynamic budget calculator for meeting-master (v1.0.1).
 Zero external dependencies (Python 3.9+ stdlib only). Read-only on source transcripts.
-Supports: already-numbered .txt/.md, WebVTT (.vtt), SubRip (.srt), raw speaker text, or stdin ('-').
+Supports: Markdown (.md/.markdown) with YAML frontmatter & preserved # headings,
+already-numbered .txt/.md, WebVTT (.vtt), SubRip (.srt), raw speaker text, or stdin ('-').
 """
 
 from __future__ import annotations
@@ -19,6 +20,8 @@ LINED_PATTERN = re.compile(r"^L\d{2,}\b")
 VTT_TS_PATTERN = re.compile(r"^(\d{1,2}:)?(\d{2}:\d{2})[.,]\d{3}\s*-->\s*")
 VTT_VOICE_TAG = re.compile(r"<v\s+([^>]+)>")
 HTML_TAG = re.compile(r"<[^>]+>")
+MD_HEADING_PATTERN = re.compile(r"^#{1,6}\s+\S")
+YAML_LINE_PATTERN = re.compile(r"^(?:[A-Za-z0-9_.-]+\s*:.*|\s+.*|-\s+.*|#.*|\s*)$")
 
 
 def count_words(text: str) -> int:
@@ -38,6 +41,26 @@ def compute_summary_budget(src_words: int) -> tuple[int, str]:
     return max_words, f"{low}-{high}"
 
 
+def split_yaml_frontmatter(text: str) -> tuple[str, int]:
+    """Strip a leading YAML frontmatter block (--- ... ---) without touching body horizontal rules.
+
+    Returns (body_text, frontmatter_line_count). If no valid leading YAML frontmatter exists,
+    returns (text, 0).
+    """
+    raw_lines = text.splitlines(keepends=True)
+    if not raw_lines or raw_lines[0].strip() != "---":
+        return text, 0
+
+    for idx in range(1, len(raw_lines)):
+        if raw_lines[idx].strip() in ("---", "..."):
+            interior = [ln.rstrip("\r\n") for ln in raw_lines[1:idx]]
+            if all(YAML_LINE_PATTERN.match(ln) for ln in interior):
+                body = "".join(raw_lines[idx + 1 :])
+                return body, idx + 1
+            return text, 0
+    return text, 0
+
+
 def format_mmss(ts_prefix: str | None, mmss: str) -> str:
     if ts_prefix:
         hours = int(ts_prefix.rstrip(":"))
@@ -47,7 +70,7 @@ def format_mmss(ts_prefix: str | None, mmss: str) -> str:
     return mmss
 
 
-def detect_format(text: str, suffix: str) -> str:
+def detect_format(text: str, suffix: str, is_stdin: bool = False, had_frontmatter: bool = False) -> str:
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     if not lines:
         return "empty"
@@ -58,6 +81,10 @@ def detect_format(text: str, suffix: str) -> str:
         return "vtt"
     if suffix == ".srt" or (len(lines) >= 2 and lines[0].isdigit() and VTT_TS_PATTERN.match(lines[1])):
         return "srt"
+    if suffix in (".md", ".markdown"):
+        return "markdown"
+    if is_stdin and (had_frontmatter or any(MD_HEADING_PATTERN.match(ln) for ln in lines[:30])):
+        return "markdown"
     return "plain_txt"
 
 
@@ -101,9 +128,12 @@ def normalize_to_lined(text: str, fmt: str) -> str:
     if fmt in ("vtt", "srt"):
         turns = parse_vtt_or_srt(text)
     else:
+        preserve_headings = fmt == "markdown"
         for raw in text.splitlines():
             s = raw.strip()
-            if not s or s.startswith("#"):
+            if not s:
+                continue
+            if not preserve_headings and s.startswith("#"):
                 continue
             ts_m = re.match(r"^\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?\s+(.*)$", s)
             if ts_m:
@@ -144,7 +174,8 @@ def main() -> int:
     parser.add_argument("--out-normalized", help="Write L###-normalized copy here if input lacks L### prefixes")
     args = parser.parse_args()
 
-    if args.input == "-":
+    is_stdin = args.input == "-"
+    if is_stdin:
         raw_text = sys.stdin.read()
         suffix = ".txt"
         src_label = "<stdin>"
@@ -158,14 +189,15 @@ def main() -> int:
         src_label = str(src_path)
 
     raw_text = raw_text.lstrip("\ufeff")
-    fmt = detect_format(raw_text, suffix)
+    body_text, frontmatter_lines = split_yaml_frontmatter(raw_text)
+    fmt = detect_format(body_text, suffix, is_stdin=is_stdin, had_frontmatter=frontmatter_lines > 0)
     if fmt == "empty":
         print(json.dumps({"error": "Transcript is empty"}), file=sys.stderr)
         return 2
 
-    lined_text = normalize_to_lined(raw_text, fmt)
+    lined_text = normalize_to_lined(body_text, fmt)
     written_path = None
-    if args.out_normalized and (fmt != "lined_txt" or args.input == "-"):
+    if args.out_normalized and (fmt != "lined_txt" or is_stdin or frontmatter_lines > 0):
         out_path = Path(args.out_normalized).expanduser().resolve()
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(lined_text, encoding="utf-8")
@@ -177,11 +209,19 @@ def main() -> int:
     summary_max_words, summary_target_range = compute_summary_budget(src_words)
     state_target_21 = math.floor(src_words * 0.21)
     state_hard_25 = math.floor(src_words * 0.25)
+    small_hint = (
+        "Short transcript (<2,000 words): .state.md's 22 required headings add ~250-350w overhead; "
+        "consider --max-ratio 35 if needed."
+        if src_words < 2000
+        else None
+    )
 
     report = {
         "source": src_label,
         "format_detected": fmt,
         "has_line_ids": fmt == "lined_txt",
+        "frontmatter_detected": frontmatter_lines > 0,
+        "frontmatter_lines": frontmatter_lines,
         "normalized_written": written_path,
         "compile_target_path": written_path or src_label,
         "turn_count": len(turn_ids),
@@ -194,6 +234,8 @@ def main() -> int:
         "state_hard_cap_25pct": state_hard_25,
         "target_cap_21pct": state_target_21,
         "hard_cap_25pct": state_hard_25,
+        "recommended_state_max_ratio": 35.0 if src_words < 2000 else 25.0,
+        "small_transcript_hint": small_hint,
         "defect_marker_lines": defects,
         "defect_marker_count": sum(len(d["markers"]) for d in defects),
     }

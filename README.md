@@ -4,7 +4,7 @@
 [![Codex](https://img.shields.io/badge/Codex-supported-10A37F?style=flat-square)](https://openai.com)
 [![Antigravity](https://img.shields.io/badge/Antigravity-supported-4285F4?style=flat-square)](https://antigravity.google)
 [![T3 Code](https://img.shields.io/badge/T3_Code-supported-EC4899?style=flat-square)](https://t3.codes)
-![Release](https://img.shields.io/badge/release-v2.0.0-1F2937?style=flat-square)
+![Release](https://img.shields.io/badge/release-v2.0.1-1F2937?style=flat-square)
 ![Skills](https://img.shields.io/badge/skills-3-1F2937?style=flat-square)
 
 Portable, self-contained agent skills for **Claude Code**, **Codex**, **Antigravity**, and **T3 Code** (Desktop/IDE & CLI).  
@@ -18,7 +18,7 @@ Each skill lives in its own top-level folder with a `SKILL.md` definition, a ded
 |---|---|---|---|---|---|
 | **[`agent-cognitive-freedom`](agent-cognitive-freedom/README.md)** | Design & audit workflows, skills, rules, and specs for **low bloat, high result** (intent + DONE first, clear hard boundaries, earn every layer, honor locked rulings) | Auto + Manual | `/agent-cognitive-freedom` | `$agent-cognitive-freedom` | [`README.md`](agent-cognitive-freedom/README.md) · [`SKILL.md`](agent-cognitive-freedom/SKILL.md) · [`Standard`](agent-cognitive-freedom/references/COGNITIVE-FREEDOM-STANDARD.md) |
 | **[`delusional`](delusional/README.md)** | Rewrite a prompt to aim **10x–100x higher** with a tame ceiling, lever, hard invariant, and proof bar — outputs the sharper prompt and stops | Manual only | `/delusional` | `$delusional` | [`README.md`](delusional/README.md) · [`SKILL.md`](delusional/SKILL.md) · [`openai.yaml`](delusional/agents/openai.yaml) |
-| **[`meeting-master`](meeting-master/README.md)** (`v1.0.0`) | Turn messy meeting transcripts (`.txt`, `.md`, `.vtt`, `.srt`) into a verified **3-file Meeting Intelligence Suite** via a Narrative-First two-engine pipeline: uncompressed human Master Record (`.master.md`), scaled Executive Brief with signature quotes (`.summary.md`), and decoupled `≤25%` Machine State Record (`.state.md`) | Auto + Manual | `/meeting-master` | `$meeting-master` | [`README.md`](meeting-master/README.md) · [`SKILL.md`](meeting-master/SKILL.md) · [`Specs`](meeting-master/references/) · [`Scripts`](meeting-master/scripts/) |
+| **[`meeting-master`](meeting-master/README.md)** (`v1.0.1`) | Turn messy meeting transcripts (`.txt`, `.md`, `.vtt`, `.srt`) into a verified **3-file Meeting Intelligence Suite** via a Narrative-First two-engine pipeline: uncompressed human Master Record (`.master.md`), scaled Executive Brief with signature quotes (`.summary.md`), and decoupled `≤25%` Machine State Record (`.state.md`) | Auto + Manual | `/meeting-master` | `$meeting-master` | [`README.md`](meeting-master/README.md) · [`SKILL.md`](meeting-master/SKILL.md) · [`CHANGELOG.md`](meeting-master/CHANGELOG.md) · [`Specs`](meeting-master/references/) · [`Scripts`](meeting-master/scripts/) |
 
 ---
 
@@ -55,7 +55,7 @@ Each skill lives in its own top-level folder with a `SKILL.md` definition, a ded
 
 </details>
 
-### [`meeting-master`](meeting-master/README.md) (`v1.0.0`)
+### [`meeting-master`](meeting-master/README.md) (`v1.0.1`)
 > **Narrative-first, two-engine meeting intelligence suite for humans and downstream agents.**  
 > Supersedes `meeting-state-compiler`. Running `/meeting-master` (or `$meeting-master`) first authors an uncompressed, human-grade **Master Meeting Record** (`.master.md`) and a scaled, quote-enriched **Executive Brief** (`.summary.md`) straight from the raw transcript — then runs a cleanly decoupled **Machine State Compiler** (`.state.md`, `≤25%`, 7-block agent handoff) with 5-signal catch-and-backfill and boundary-only verification.
 
@@ -77,6 +77,7 @@ Each skill lives in its own top-level folder with a `SKILL.md` definition, a ded
 
 ```text
 skills-for-agents/
+├── CHANGELOG.md                                       # Release changelog
 ├── README.md                                          # Root index (this file)
 ├── agent-cognitive-freedom/
 │   ├── README.md                                      # Usage, examples & install guide
@@ -88,7 +89,8 @@ skills-for-agents/
 │   ├── SKILL.md                                       # Skill definition (manual-only)
 │   └── agents/
 │       └── openai.yaml                                # Codex explicit-only invocation policy
-└── meeting-master/                                    # v1.0.0 (Narrative-first 3-artifact suite)
+└── meeting-master/                                    # v1.0.1 (Narrative-first 3-artifact suite)
+    ├── CHANGELOG.md                                   # Skill version history
     ├── README.md                                      # Operator guide, 3-artifact matrix, flags & install
     ├── SKILL.md                                       # Lean cognitive-freedom orchestrator (Pass 1 -> Pass 2 -> Verify)
     ├── agents/
@@ -97,7 +99,7 @@ skills-for-agents/
     │   ├── narrative-master-spec.md                   # Engine 1: .master.md & .summary.md (loaded FIRST)
     │   └── state-compiler-spec.md                     # Engine 2: .state.md machine compiler & backfill (loaded SECOND)
     └── scripts/
-        ├── prep_transcript.py                         # Pre-flight VTT/SRT normalizer, scaled budgets & defect scan
+        ├── prep_transcript.py                         # Pre-flight .md/VTT/SRT normalizer, scaled budgets & defect scan
         └── verify_suite.py                            # Boundary-only post-flight verifier (1 to 3 artifacts)
 ```
 
@@ -132,10 +134,10 @@ t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-
 
 ## Pinned Install (Immutable GitHub Release Across All Tools — Recommended)
 
-Install all skills directly from an immutable **GitHub release tag** (e.g., `v2.0.0`) as real directories inside each surface's native skills root:
+Install all skills directly from an immutable **GitHub release tag** (e.g., `v2.0.1`) as real directories inside each surface's native skills root:
 
 ```sh
-V=v2.0.0
+V=v2.0.1
 t=$(mktemp -d) && git clone -q --branch "$V" --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t"
 for d in ~/.claude/skills ~/.agents/skills ~/.gemini/config/skills; do
   mkdir -p "$d"

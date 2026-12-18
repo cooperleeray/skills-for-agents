@@ -78,28 +78,25 @@ t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-
 
 Start a new agent session afterwards.
 
-## Install (pinned to a release)
+## Install (pinned to a GitHub release — Recommended)
+
+Installs directly from an immutable GitHub release tag as real directories inside each tool's native skills root (avoiding `~/.local/share/` symlinks blocked by Antigravity's workspace security boundary):
 
 ```sh
-V=main
-B=~/.local/share/agent-skills/skills-for-agents
-git clone --branch $V --depth 1 https://github.com/cooperleeray/skills-for-agents.git $B/$V
-ln -sfn $V $B/current
+V=v1.1.0
+t=$(mktemp -d) && git clone -q --branch "$V" --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t"
 for d in ~/.claude/skills ~/.agents/skills ~/.gemini/config/skills; do
-  mkdir -p "$d" && ln -sfn "$B/current/agent-cognitive-freedom" "$d/agent-cognitive-freedom"
+  mkdir -p "$d" && rm -rf "$d/agent-cognitive-freedom" && cp -R "$t/agent-cognitive-freedom" "$d/agent-cognitive-freedom"
 done
+rm -rf "$t"
 ```
-
-> [!TIP]
-> Replace `V=main` with a tagged release (e.g., `V=v1.1.0`) once tagged to pin your installation to an immutable release.
 
 ## Check the install
 
 ```sh
-R=~/.local/share/agent-skills/skills-for-agents/current
 for d in ~/.claude/skills ~/.agents/skills ~/.gemini/config/skills; do
-  [ "$(readlink -f "$d/agent-cognitive-freedom")" = "$(readlink -f "$R/agent-cognitive-freedom")" ] && echo "PASS $d/agent-cognitive-freedom" || echo "FAIL $d/agent-cognitive-freedom"
+  P="$d/agent-cognitive-freedom"
+  [ -d "$P" ] && [ ! -L "$P" ] && [ -f "$P/SKILL.md" ] && [ -f "$P/references/COGNITIVE-FREEDOM-STANDARD.md" ] \
+    && echo "PASS $P (real directory)" || echo "FAIL $P"
 done
-[ -f "$R/agent-cognitive-freedom/SKILL.md" ] && echo "PASS SKILL.md present" || echo "FAIL SKILL.md missing"
-[ -f "$R/agent-cognitive-freedom/references/COGNITIVE-FREEDOM-STANDARD.md" ] && echo "PASS standard reference present" || echo "FAIL standard reference missing"
 ```

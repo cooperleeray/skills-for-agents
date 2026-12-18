@@ -2,7 +2,7 @@
 
 # meeting-state-compiler
 
-![Version](https://img.shields.io/badge/version-v2.0.0-1F2937?style=flat-square)
+![Version](https://img.shields.io/badge/version-v2.0.1-1F2937?style=flat-square)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-CLI_%26_Desktop-6B4FBB?style=flat-square)](https://docs.anthropic.com)
 [![Codex](https://img.shields.io/badge/Codex-CLI_%26_Desktop-10A37F?style=flat-square)](https://openai.com)
 [![Antigravity](https://img.shields.io/badge/Antigravity-CLI_%26_IDE-4285F4?style=flat-square)](https://antigravity.google)
@@ -33,7 +33,7 @@ Running `/meeting-state-compiler` (or `$meeting-state-compiler`) **automatically
 
 A normal AI **summary** retells a meeting in chronological paragraphs (*"First the team discussed pricing, then legal raised a concern..."*). You still lose buried blockers, mid-call reversals, soft promises, and who actually owns what.
 
-| Normal AI Summary | `meeting-state-compiler` (`v2.0.0`) |
+| Normal AI Summary | `meeting-state-compiler` (`v2.0.1`) |
 |---|---|
 | Retells the meeting in time order | Groups by **goal, thru-line, true stakes, and state changes** |
 | Weights topics by airtime | Ranks by **real importance** (a 3-line outage cliff beats a 20-minute logo-color tangent) |
@@ -188,30 +188,28 @@ t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-
 
 Start a new agent session afterwards.
 
-### Pinned install (`v2.0.0` symlinked across all surfaces)
+### Pinned install (immutable GitHub release across all surfaces — Recommended)
+Clones directly from the immutable GitHub release tag (`v1.1.0` or `meeting-state-compiler-v2.0.1`) and installs real directories inside each surface's native skills root (zero `~/.local/share/` symlinks, which Antigravity's hardcoded system boundary blocks in workspace sessions):
+
 ```sh
-V=meeting-state-compiler-v2.0.0
-B=~/.local/share/agent-skills/skills-for-agents
-git clone --branch "$V" --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$B/$V"
-ln -sfn "$V" "$B/current"
+V=meeting-state-compiler-v2.0.1
+t=$(mktemp -d) && git clone -q --branch "$V" --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t"
 for d in ~/.claude/skills ~/.agents/skills ~/.gemini/config/skills; do
-  mkdir -p "$d" && ln -sfn "$B/current/meeting-state-compiler" "$d/meeting-state-compiler"
+  mkdir -p "$d" && rm -rf "$d/meeting-state-compiler" && cp -R "$t/meeting-state-compiler" "$d/meeting-state-compiler"
 done
+rm -rf "$t"
 ```
 
 ### Check the install
 ```sh
-R=~/.local/share/agent-skills/skills-for-agents/current
 for d in ~/.claude/skills ~/.agents/skills ~/.gemini/config/skills; do
-  [ "$(readlink -f "$d/meeting-state-compiler")" = "$(readlink -f "$R/meeting-state-compiler")" ] && echo "PASS $d/meeting-state-compiler" || echo "FAIL $d/meeting-state-compiler"
+  P="$d/meeting-state-compiler"
+  [ -d "$P" ] && [ ! -L "$P" ] && echo "PASS $P (real directory)" || echo "FAIL $P (missing or symlink)"
+  [ -f "$P/SKILL.md" ] && [ -f "$P/references/compiler-spec.md" ] && [ -f "$P/references/human-docs-spec.md" ] && echo "PASS $P specs present" || echo "FAIL $P specs missing"
+  python3 -B -c "import ast, sys; [ast.parse(open(p, encoding='utf-8').read(), filename=p) for p in sys.argv[1:]]" \
+    "$P/scripts/prep_transcript.py" "$P/scripts/verify_compilation.py" \
+    && echo "PASS $P scripts valid (zero-write AST)" || echo "FAIL $P scripts"
 done
-[ -f "$R/meeting-state-compiler/SKILL.md" ] && echo "PASS SKILL.md present" || echo "FAIL SKILL.md missing"
-[ -f "$R/meeting-state-compiler/references/compiler-spec.md" ] && echo "PASS compiler-spec.md present" || echo "FAIL compiler-spec.md missing"
-[ -f "$R/meeting-state-compiler/references/human-docs-spec.md" ] && echo "PASS human-docs-spec.md present" || echo "FAIL human-docs-spec.md missing"
-python3 -B -c "import ast, sys; [ast.parse(open(p, encoding='utf-8').read(), filename=p) for p in sys.argv[1:]]" \
-  "$R/meeting-state-compiler/scripts/prep_transcript.py" \
-  "$R/meeting-state-compiler/scripts/verify_compilation.py" \
-  && echo "PASS scripts syntax valid (zero-write AST check)" || echo "FAIL scripts syntax"
 ```
 
 ---
@@ -224,7 +222,8 @@ python3 -B -c "import ast, sys; [ast.parse(open(p, encoding='utf-8').read(), fil
 Both helpers require only **Python 3.9+ standard library** (zero `pip` dependencies). Always pass `-B` to avoid creating `__pycache__` files inside the read-only skill directory.
 
 ```sh
-SKILL_DIR=~/.local/share/agent-skills/skills-for-agents/current/meeting-state-compiler
+SKILL_DIR=~/.gemini/config/skills/meeting-state-compiler
+# (Or point SKILL_DIR to ~/.claude/skills/meeting-state-compiler or ~/.agents/skills/meeting-state-compiler)
 ```
 
 #### 1. `scripts/prep_transcript.py`
@@ -287,7 +286,7 @@ python3 -B "$SKILL_DIR/scripts/verify_compilation.py" \
 
 ## Files
 
-- [`SKILL.md`](SKILL.md) — Skill definition (`v2.0.0`), 5-step compile-first pipeline, 3-file output routing & flags
+- [`SKILL.md`](SKILL.md) — Skill definition (`v2.0.1`), 5-step compile-first pipeline, 3-file output routing & flags
 - [`references/compiler-spec.md`](references/compiler-spec.md) — Artifact 1 (`.state.md`) canonical specification, rubric & budgets
 - [`references/human-docs-spec.md`](references/human-docs-spec.md) — Artifacts 2 & 3 (`.master.md` & `.summary.md`) formatting standard, quote curation & cross-artifact parity rules
 - [`scripts/prep_transcript.py`](scripts/prep_transcript.py) — Pre-flight word-budget calculator, defect scanner & `.vtt`/`.srt`/BOM -> `L###` normalizer

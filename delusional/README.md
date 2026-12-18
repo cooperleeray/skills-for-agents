@@ -157,41 +157,35 @@ t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-
 
 Start a new agent session afterwards.
 
-## Install (pinned to a release)
+## Install (pinned to a GitHub release — Recommended)
 
-The tools load a release downloaded from GitHub, not the working copy you edit.
+Installs directly from an immutable GitHub release tag as real directories inside each tool's native skills root (never from a local working copy, and avoiding `~/.local/share/` symlinks that Antigravity's workspace security boundary blocks):
 
 ```sh
-V=v1.0.3
-B=~/.local/share/agent-skills/skills-for-agents
-git clone --branch $V --depth 1 https://github.com/cooperleeray/skills-for-agents.git $B/$V
-ln -sfn $V $B/current
+V=v1.1.0
+t=$(mktemp -d) && git clone -q --branch "$V" --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t"
 for d in ~/.claude/skills ~/.agents/skills ~/.gemini/config/skills; do
-  mkdir -p "$d" && ln -sfn "$B/current/delusional" "$d/delusional"
+  mkdir -p "$d" && rm -rf "$d/delusional" && cp -R "$t/delusional" "$d/delusional"
 done
+rm -rf "$t"
 ```
 
-- `~/.claude/skills`: Claude Code
-- `~/.agents/skills`: Codex (Antigravity also reads it)
+- `~/.claude/skills`: Claude Code (and T3 Code on Claude backend)
+- `~/.agents/skills`: Codex (and T3 Code on Codex backend)
 - `~/.gemini/config/skills`: Antigravity
 
-**Upgrade**: tag and push a new version, run the `git clone` line with the new `V`, then `ln -sfn $V $B/current`.
-**Roll back**: `ln -sfn v1.0.0 ~/.local/share/agent-skills/skills-for-agents/current`.
-Start a new agent session after either.
+**Upgrade / Roll back:** rerun the snippet above with any release tag (e.g., `V=v1.1.0` or `V=v1.0.3`), then start a new agent session.
 
 ## Check the install
 
 ```sh
-R=~/.local/share/agent-skills/skills-for-agents/current
-T=$(git -C $R describe --tags --exact-match) || T=NONE
 for d in ~/.claude/skills ~/.agents/skills ~/.gemini/config/skills; do
-  [ "$(readlink -f "$d/delusional")" = "$(readlink -f "$R/delusional")" ] && echo "PASS $d/delusional -> release $T" || echo "FAIL $d/delusional"
+  P="$d/delusional"
+  [ -d "$P" ] && [ ! -L "$P" ] && [ -f "$P/SKILL.md" ] && echo "PASS $P (real directory)" || echo "FAIL $P"
 done
-[ -z "$(git -C $R status --porcelain)" ] && echo "PASS release copy unmodified" || echo "FAIL release copy modified"
-[ "$(git -C $R rev-parse HEAD)" = "$(git -C $R ls-remote origin "refs/tags/$T^{}" | cut -f1)" ] && echo "PASS matches GitHub $T" || echo "FAIL does not match GitHub"
 ```
 
-All five lines should say PASS.
+All three lines should say PASS.
 
 ## More examples
 

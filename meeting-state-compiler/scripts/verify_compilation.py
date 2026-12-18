@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Deterministic post-flight verifier for meeting-state-compiler (v2.0.0).
+Deterministic post-flight verifier for meeting-state-compiler (v2.0.1).
 Validates Artifact 1 (.state.md) standalone, or the full 3-artifact suite
 (.state.md + --master .master.md + --summary .summary.md).
 Zero external dependencies (Python 3.9+ stdlib only).

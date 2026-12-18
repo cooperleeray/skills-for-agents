@@ -4,6 +4,7 @@
 [![Codex](https://img.shields.io/badge/Codex-supported-10A37F?style=flat-square)](https://openai.com)
 [![Antigravity](https://img.shields.io/badge/Antigravity-supported-4285F4?style=flat-square)](https://antigravity.google)
 [![T3 Code](https://img.shields.io/badge/T3_Code-supported-EC4899?style=flat-square)](https://t3.codes)
+![Release](https://img.shields.io/badge/release-v1.1.0-1F2937?style=flat-square)
 ![Skills](https://img.shields.io/badge/skills-3-1F2937?style=flat-square)
 
 Portable, self-contained agent skills for **Claude Code**, **Codex**, **Antigravity**, and **T3 Code** (Desktop/IDE & CLI).  
@@ -17,7 +18,7 @@ Each skill lives in its own top-level folder with a `SKILL.md` definition, a ded
 |---|---|---|---|---|---|
 | **[`agent-cognitive-freedom`](agent-cognitive-freedom/README.md)** | Design & audit workflows, skills, rules, and specs for **low bloat, high result** (intent + DONE first, clear hard boundaries, earn every layer, honor locked rulings) | Auto + Manual | `/agent-cognitive-freedom` | `$agent-cognitive-freedom` | [`README.md`](agent-cognitive-freedom/README.md) · [`SKILL.md`](agent-cognitive-freedom/SKILL.md) · [`Standard`](agent-cognitive-freedom/references/COGNITIVE-FREEDOM-STANDARD.md) |
 | **[`delusional`](delusional/README.md)** | Rewrite a prompt to aim **10x–100x higher** with a tame ceiling, lever, hard invariant, and proof bar — outputs the sharper prompt and stops | Manual only | `/delusional` | `$delusional` | [`README.md`](delusional/README.md) · [`SKILL.md`](delusional/SKILL.md) · [`openai.yaml`](delusional/agents/openai.yaml) |
-| **[`meeting-state-compiler`](meeting-state-compiler/README.md)** (`v2.0.0`) | Turn messy meeting transcripts (`.txt`, `.md`, `.vtt`, `.srt`) into a verified **3-file Meeting Intelligence Suite** in one command: Executive Summary (`.summary.md`), standalone Master Document (`.master.md`), and machine-exact State Record (`.state.md`, `≤25%` length, `100%` verbatim quotes) | Auto + Manual | `/meeting-state-compiler` | `$meeting-state-compiler` | [`README.md`](meeting-state-compiler/README.md) · [`SKILL.md`](meeting-state-compiler/SKILL.md) · [`Specs`](meeting-state-compiler/references/) · [`Scripts`](meeting-state-compiler/scripts/) |
+| **[`meeting-state-compiler`](meeting-state-compiler/README.md)** (`v2.0.1`) | Turn messy meeting transcripts (`.txt`, `.md`, `.vtt`, `.srt`) into a verified **3-file Meeting Intelligence Suite** in one command: Executive Summary (`.summary.md`), standalone Master Document (`.master.md`), and machine-exact State Record (`.state.md`, `≤25%` length, `100%` verbatim quotes) | Auto + Manual | `/meeting-state-compiler` | `$meeting-state-compiler` | [`README.md`](meeting-state-compiler/README.md) · [`SKILL.md`](meeting-state-compiler/SKILL.md) · [`Specs`](meeting-state-compiler/references/) · [`Scripts`](meeting-state-compiler/scripts/) |
 
 ---
 
@@ -54,7 +55,7 @@ Each skill lives in its own top-level folder with a `SKILL.md` definition, a ded
 
 </details>
 
-### [`meeting-state-compiler`](meeting-state-compiler/README.md) (`v2.0.0`)
+### [`meeting-state-compiler`](meeting-state-compiler/README.md) (`v2.0.1`)
 > **One-command 3-artifact meeting intelligence suite for executives, teams, and downstream agents.**  
 > Running `/meeting-state-compiler` (or `$meeting-state-compiler`) automatically compiles and verifies three synchronized markdown files from a single source of truth: a **45–60s Executive Summary** (`.summary.md`), a **standalone Master Meeting Document** with curated verbatim blockquotes (`.master.md`), and a **`≤25%` machine-exact Compiled State Record** (`.state.md`) with full 7-block agent handoff.
 
@@ -87,7 +88,7 @@ skills-for-agents/
 │   ├── SKILL.md                                       # Skill definition (manual-only)
 │   └── agents/
 │       └── openai.yaml                                # Codex explicit-only invocation policy
-└── meeting-state-compiler/                            # v2.0.0 (3-artifact suite)
+└── meeting-state-compiler/                            # v2.0.1 (3-artifact suite)
     ├── README.md                                      # Operator-first guide, 3-artifact matrix, flags & install
     ├── SKILL.md                                       # Skill definition (5-step compile-first pipeline)
     ├── agents/
@@ -129,25 +130,27 @@ t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-
 
 ---
 
-## Pinned Install (Symlinked Across All Tools)
+## Pinned Install (Immutable GitHub Release Across All Tools — Recommended)
 
-Keep one clean checkout under `~/.local/share/agent-skills/skills-for-agents` and symlink every tool to `current` so upgrades and rollbacks are atomic:
+Install all skills directly from an immutable **GitHub release tag** (e.g., `v1.1.0`) as real directories inside each surface's native skills root:
 
 ```sh
-V=main   # or pin to a release tag (e.g. v1.1.0 once tagged)
-B=~/.local/share/agent-skills/skills-for-agents
-git clone --branch "$V" --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$B/$V"
-ln -sfn "$V" "$B/current"
+V=v1.1.0
+t=$(mktemp -d) && git clone -q --branch "$V" --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t"
 for d in ~/.claude/skills ~/.agents/skills ~/.gemini/config/skills; do
   mkdir -p "$d"
   for s in agent-cognitive-freedom delusional meeting-state-compiler; do
-    ln -sfn "$B/current/$s" "$d/$s"
+    rm -rf "$d/$s" && cp -R "$t/$s" "$d/$s"
   done
 done
+rm -rf "$t"
 ```
 
-- **Upgrade:** clone the new tag into `$B/$NEW_V` and flip `ln -sfn "$NEW_V" "$B/current"`.
-- **Roll back:** flip `current` back to any previous directory under `$B/`.
+> [!WARNING]
+> **Do NOT symlink skills into `~/.local/share/` on Antigravity.** In workspace-scoped Antigravity sessions, `read_file` dereferences symlinks (`realpath`) before evaluating permissions; targets resolving inside `~/.local/share/` match a hardcoded system protection boundary and are denied. Installing real directories directly inside `~/.gemini/config/skills/`, `~/.agents/skills/`, and `~/.claude/skills/` from a pinned GitHub release tag works cleanly across every surface (Desktop/IDE & CLI).
+
+- **Upgrade:** rerun the snippet with the new release tag (`V=v1.2.0`).
+- **Roll back:** rerun the snippet with any prior release tag (`V=v1.1.0` or `V=meeting-state-compiler-v2.0.0`).
 - **Verify:** check each skill's `Check the install` snippet in its `README.md`.
 
 ---

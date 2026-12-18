@@ -11,10 +11,10 @@ description: >-
 license: MIT
 compatibility: claude, codex, antigravity, t3-code
 metadata:
-  version: "2.0.0"
+  version: "2.0.1"
 ---
 
-# Meeting State-Compiler (`v2.0.0`)
+# Meeting State-Compiler (`v2.0.1`)
 
 Turns any raw meeting transcript into a **verified 3-artifact Meeting Intelligence Suite** — generated together by default from one command so humans and downstream agents share a single, zero-drift source of truth:
 
@@ -68,7 +68,7 @@ Invoking `/meeting-state-compiler` (Claude Code, Antigravity, T3 Code Claude bac
 | **`--chat-only`** (or *"print in chat"*) | Prints the compiled output directly in chat without writing files |
 | **Active profile lens** (`for <slug>` in a profile-enabled workspace) | Saves all 3 files inside `<active-workspace>/profiles/<slug>/runs/<run-id>/` |
 
-- **Zero-Pollution Guarantee:** Never write normalized transcripts, temp files, or compiled outputs inside the skill installation directory (`~/.claude/skills`, `~/.agents/skills`, `~/.gemini/config/skills`, or `~/.local/share/agent-skills`). Put temporary normalized copies in `/tmp/` and clean them up when finished.
+- **Zero-Pollution Guarantee:** Never write normalized transcripts, temp files, or compiled outputs inside the skill installation directory (`~/.claude/skills`, `~/.agents/skills`, or `~/.gemini/config/skills`). Put temporary normalized copies in `/tmp/` and clean them up when finished.
 
 ---
 

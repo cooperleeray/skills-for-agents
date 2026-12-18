@@ -1,4 +1,4 @@
-# Human-First Meeting Documents Specification (`v2.0.0`)
+# Human-First Meeting Documents Specification (`v2.0.1`)
 
 Governs **Artifact 2 (`master.md`)** and **Artifact 3 (`summary.md`)**, synthesized downstream from the verified **Artifact 1 (`state.md`)** and the lined source transcript (`L###`).
 

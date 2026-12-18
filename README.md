@@ -17,7 +17,7 @@ Each skill lives in its own top-level folder with a `SKILL.md` definition, a ded
 |---|---|---|---|---|---|
 | **[`agent-cognitive-freedom`](agent-cognitive-freedom/README.md)** | Design & audit workflows, skills, rules, and specs for **low bloat, high result** (intent + DONE first, clear hard boundaries, earn every layer, honor locked rulings) | Auto + Manual | `/agent-cognitive-freedom` | `$agent-cognitive-freedom` | [`README.md`](agent-cognitive-freedom/README.md) · [`SKILL.md`](agent-cognitive-freedom/SKILL.md) · [`Standard`](agent-cognitive-freedom/references/COGNITIVE-FREEDOM-STANDARD.md) |
 | **[`delusional`](delusional/README.md)** | Rewrite a prompt to aim **10x–100x higher** with a tame ceiling, lever, hard invariant, and proof bar — outputs the sharper prompt and stops | Manual only | `/delusional` | `$delusional` | [`README.md`](delusional/README.md) · [`SKILL.md`](delusional/SKILL.md) · [`openai.yaml`](delusional/agents/openai.yaml) |
-| **[`meeting-state-compiler`](meeting-state-compiler/README.md)** (`v1.0.0`) | Compile messy meeting transcripts (`.txt`, `.md`, `.vtt`, `.srt`) into a self-verifying **State & Alignment Artifact** (`≤25%` length, `100%` verbatim quotes, `<90s` human scan, zero-transcript agent handoff) | Auto + Manual | `/meeting-state-compiler` | `$meeting-state-compiler` | [`README.md`](meeting-state-compiler/README.md) · [`SKILL.md`](meeting-state-compiler/SKILL.md) · [`Spec`](meeting-state-compiler/references/compiler-spec.md) · [`Scripts`](meeting-state-compiler/scripts/) |
+| **[`meeting-state-compiler`](meeting-state-compiler/README.md)** (`v1.0.1`) | Turn messy meeting transcripts (`.txt`, `.md`, `.vtt`, `.srt`) into a verified **Meeting State Artifact** in one command (`≤25%` length, `100%` verbatim quotes, `<90s` human brief, zero-transcript agent handoff) | Auto + Manual | `/meeting-state-compiler` | `$meeting-state-compiler` | [`README.md`](meeting-state-compiler/README.md) · [`SKILL.md`](meeting-state-compiler/SKILL.md) · [`Spec`](meeting-state-compiler/references/compiler-spec.md) · [`Scripts`](meeting-state-compiler/scripts/) |
 
 ---
 
@@ -54,9 +54,9 @@ Each skill lives in its own top-level folder with a `SKILL.md` definition, a ded
 
 </details>
 
-### [`meeting-state-compiler`](meeting-state-compiler/README.md) (`v1.0.0`)
-> **Self-verifying meeting transcript compiler for humans (`<90s`) and downstream agents.**  
-> Turns messy calls into signal-ranked state changes (by true stakes, never airtime), mid-call reversals, implicit commitments, passing guardrails, and a machine-readable dependency & clarification handoff — backed by zero-dependency Python 3 pre-flight (`prep_transcript.py`) and post-flight (`verify_compilation.py`) CLI verifiers.
+### [`meeting-state-compiler`](meeting-state-compiler/README.md) (`v1.0.1`)
+> **One-command meeting transcript compiler for humans (`<90s`) and downstream agents.**  
+> Running `/meeting-state-compiler` (or `$meeting-state-compiler`) automatically runs the full prep -> compile -> verify -> repair pipeline: stripping chatter, ranking topics by real stakes, separating finalized vs. reversed decisions, surfacing unowned tasks and `"DO NOT"` guardrails with `100%` verbatim quotes, and emitting a ready-to-execute agent handoff.
 
 <details>
 <summary>Quick peek — when to reach for it</summary>
@@ -87,7 +87,7 @@ skills-for-agents/
 │   ├── SKILL.md                                       # Skill definition (manual-only)
 │   └── agents/
 │       └── openai.yaml                                # Codex explicit-only invocation policy
-└── meeting-state-compiler/                            # v1.0.0
+└── meeting-state-compiler/                            # v1.0.1
     ├── README.md                                      # Usage, CLI helpers, benchmarks & install guide
     ├── SKILL.md                                       # Skill definition (auto + manual, Mode 1 & Mode 2)
     ├── agents/

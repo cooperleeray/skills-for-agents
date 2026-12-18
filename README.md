@@ -3,10 +3,11 @@
 [![Claude Code](https://img.shields.io/badge/Claude_Code-supported-6B4FBB?style=flat-square)](https://docs.anthropic.com)
 [![Codex](https://img.shields.io/badge/Codex-supported-10A37F?style=flat-square)](https://openai.com)
 [![Antigravity](https://img.shields.io/badge/Antigravity-supported-4285F4?style=flat-square)](https://antigravity.google)
-![Skills](https://img.shields.io/badge/skills-2-1F2937?style=flat-square)
+[![T3 Code](https://img.shields.io/badge/T3_Code-supported-EC4899?style=flat-square)](https://t3.codes)
+![Skills](https://img.shields.io/badge/skills-3-1F2937?style=flat-square)
 
-Portable, self-contained agent skills for **Claude Code**, **Codex**, and **Antigravity**.  
-Each skill lives in its own top-level folder with a `SKILL.md` definition, a dedicated `README.md`, and any supporting references or agent policies.
+Portable, self-contained agent skills for **Claude Code**, **Codex**, **Antigravity**, and **T3 Code** (Desktop/IDE & CLI).  
+Each skill lives in its own top-level folder with a `SKILL.md` definition, a dedicated `README.md`, and any supporting references, helper scripts, or agent policies.
 
 ---
 
@@ -16,6 +17,7 @@ Each skill lives in its own top-level folder with a `SKILL.md` definition, a ded
 |---|---|---|---|---|---|
 | **[`agent-cognitive-freedom`](agent-cognitive-freedom/README.md)** | Design & audit workflows, skills, rules, and specs for **low bloat, high result** (intent + DONE first, clear hard boundaries, earn every layer, honor locked rulings) | Auto + Manual | `/agent-cognitive-freedom` | `$agent-cognitive-freedom` | [`README.md`](agent-cognitive-freedom/README.md) · [`SKILL.md`](agent-cognitive-freedom/SKILL.md) · [`Standard`](agent-cognitive-freedom/references/COGNITIVE-FREEDOM-STANDARD.md) |
 | **[`delusional`](delusional/README.md)** | Rewrite a prompt to aim **10x–100x higher** with a tame ceiling, lever, hard invariant, and proof bar — outputs the sharper prompt and stops | Manual only | `/delusional` | `$delusional` | [`README.md`](delusional/README.md) · [`SKILL.md`](delusional/SKILL.md) · [`openai.yaml`](delusional/agents/openai.yaml) |
+| **[`meeting-state-compiler`](meeting-state-compiler/README.md)** (`v1.0.0`) | Compile messy meeting transcripts (`.txt`, `.md`, `.vtt`, `.srt`) into a self-verifying **State & Alignment Artifact** (`≤25%` length, `100%` verbatim quotes, `<90s` human scan, zero-transcript agent handoff) | Auto + Manual | `/meeting-state-compiler` | `$meeting-state-compiler` | [`README.md`](meeting-state-compiler/README.md) · [`SKILL.md`](meeting-state-compiler/SKILL.md) · [`Spec`](meeting-state-compiler/references/compiler-spec.md) · [`Scripts`](meeting-state-compiler/scripts/) |
 
 ---
 
@@ -52,6 +54,22 @@ Each skill lives in its own top-level folder with a `SKILL.md` definition, a ded
 
 </details>
 
+### [`meeting-state-compiler`](meeting-state-compiler/README.md) (`v1.0.0`)
+> **Self-verifying meeting transcript compiler for humans (`<90s`) and downstream agents.**  
+> Turns messy calls into signal-ranked state changes (by true stakes, never airtime), mid-call reversals, implicit commitments, passing guardrails, and a machine-readable dependency & clarification handoff — backed by zero-dependency Python 3 pre-flight (`prep_transcript.py`) and post-flight (`verify_compilation.py`) CLI verifiers.
+
+<details>
+<summary>Quick peek — when to reach for it</summary>
+
+- Turning raw Zoom/Teams/Otter `.vtt`/`.srt`/`.txt` transcripts into `<90s` executive alignment briefs
+- Extracting decisions, mid-call reversals, unowned `[UNSPECIFIED]` tasks, quiet dissent, and `"DO NOT"` guardrails with `100%` verbatim quote grounding
+- Generating zero-transcript-lookup handoff payloads for downstream PRD, Linear, Plane, or Asana agents
+
+→ Full guide, CLI usage, empirical scorecard, and install steps in [`meeting-state-compiler/README.md`](meeting-state-compiler/README.md)  
+→ Canonical `v4` compilation spec in [`meeting-state-compiler/references/compiler-spec.md`](meeting-state-compiler/references/compiler-spec.md)
+
+</details>
+
 ---
 
 ## Repository Layout
@@ -64,11 +82,21 @@ skills-for-agents/
 │   ├── SKILL.md                                       # Skill definition (auto + manual)
 │   └── references/
 │       └── COGNITIVE-FREEDOM-STANDARD.md              # Original canonical standard
-└── delusional/
-    ├── README.md                                      # Usage, openers, examples & install guide
-    ├── SKILL.md                                       # Skill definition (manual-only)
-    └── agents/
-        └── openai.yaml                                # Codex explicit-only invocation policy
+├── delusional/
+│   ├── README.md                                      # Usage, openers, examples & install guide
+│   ├── SKILL.md                                       # Skill definition (manual-only)
+│   └── agents/
+│       └── openai.yaml                                # Codex explicit-only invocation policy
+└── meeting-state-compiler/                            # v1.0.0
+    ├── README.md                                      # Usage, CLI helpers, benchmarks & install guide
+    ├── SKILL.md                                       # Skill definition (auto + manual, Mode 1 & Mode 2)
+    ├── agents/
+    │   └── openai.yaml                                # Codex invocation policy
+    ├── references/
+    │   └── compiler-spec.md                           # Canonical v4 compilation spec & rubric
+    └── scripts/
+        ├── prep_transcript.py                         # Pre-flight word budget, defect scan & VTT/SRT normalizer
+        └── verify_compilation.py                      # Post-flight deterministic verifier (wc -w, quotes, schema, handoff)
 ```
 
 ---
@@ -79,18 +107,21 @@ Copy **all skills** from `main` into your tool in one line (rerun to update):
 
 **Claude Code** (`~/.claude/skills`)
 ```sh
-t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t" && mkdir -p ~/.claude/skills && for s in agent-cognitive-freedom delusional; do rm -rf ~/.claude/skills/"$s" && cp -R "$t/$s" ~/.claude/skills/; done && rm -rf "$t"
+t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t" && mkdir -p ~/.claude/skills && for s in agent-cognitive-freedom delusional meeting-state-compiler; do rm -rf ~/.claude/skills/"$s" && cp -R "$t/$s" ~/.claude/skills/; done && rm -rf "$t"
 ```
 
 **Codex** (`~/.agents/skills`)
 ```sh
-t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t" && mkdir -p ~/.agents/skills && for s in agent-cognitive-freedom delusional; do rm -rf ~/.agents/skills/"$s" && cp -R "$t/$s" ~/.agents/skills/; done && rm -rf "$t"
+t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t" && mkdir -p ~/.agents/skills && for s in agent-cognitive-freedom delusional meeting-state-compiler; do rm -rf ~/.agents/skills/"$s" && cp -R "$t/$s" ~/.agents/skills/; done && rm -rf "$t"
 ```
 
 **Antigravity** (`~/.gemini/config/skills`)
 ```sh
-t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t" && mkdir -p ~/.gemini/config/skills && for s in agent-cognitive-freedom delusional; do rm -rf ~/.gemini/config/skills/"$s" && cp -R "$t/$s" ~/.gemini/config/skills/; done && rm -rf "$t"
+t=$(mktemp -d) && git clone -q --depth 1 https://github.com/cooperleeray/skills-for-agents.git "$t" && mkdir -p ~/.gemini/config/skills && for s in agent-cognitive-freedom delusional meeting-state-compiler; do rm -rf ~/.gemini/config/skills/"$s" && cp -R "$t/$s" ~/.gemini/config/skills/; done && rm -rf "$t"
 ```
+
+> [!NOTE]
+> **T3 Code** (Desktop/Web & CLI) automatically discovers skills from whichever backend provider is active (`~/.claude/skills` for Claude Code sessions, `~/.agents/skills` for Codex sessions). Installing into those directories makes every skill available in T3 Code automatically.
 
 > [!TIP]
 > Prefer installing a single skill? Each skill's own `README.md` includes dedicated single-skill install one-liners. Start a new agent session after installing or updating.
@@ -108,7 +139,7 @@ git clone --branch "$V" --depth 1 https://github.com/cooperleeray/skills-for-age
 ln -sfn "$V" "$B/current"
 for d in ~/.claude/skills ~/.agents/skills ~/.gemini/config/skills; do
   mkdir -p "$d"
-  for s in agent-cognitive-freedom delusional; do
+  for s in agent-cognitive-freedom delusional meeting-state-compiler; do
     ln -sfn "$B/current/$s" "$d/$s"
   done
 done
@@ -124,9 +155,10 @@ done
 
 | Tool | Skills Directory | Explicit Invocation | Implicit Invocation Opt-Out |
 |---|---|---|---|
-| **Claude Code** | `~/.claude/skills/<skill>` | `/<skill>` at start of message | `disable-model-invocation: true` in `SKILL.md` |
-| **Antigravity** | `~/.gemini/config/skills/<skill>` (also reads `~/.agents/skills`) | `/<skill>` at start of message | `disable-model-invocation: true` in `SKILL.md` |
-| **Codex** | `~/.agents/skills/<skill>` | `$<skill>` anywhere in message | `policy.allow_implicit_invocation: false` in `agents/openai.yaml` |
+| **Claude Code** (Desktop & `claude` CLI) | `~/.claude/skills/<skill>` | `/<skill>` at start of message | `disable-model-invocation: true` in `SKILL.md` |
+| **Antigravity** (IDE & `agy` CLI) | `~/.gemini/config/skills/<skill>` (also reads `~/.agents/skills`) | `/<skill>` at start of message | `disable-model-invocation: true` in `SKILL.md` |
+| **Codex** (Desktop & `codex` CLI) | `~/.agents/skills/<skill>` | `$<skill>` anywhere in message | `policy.allow_implicit_invocation: false` in `agents/openai.yaml` |
+| **T3 Code** (Desktop/Web & `t3code` CLI) | Active provider root (`~/.claude/skills/<skill>` or `~/.agents/skills/<skill>`) | `/<skill>` (Claude backend) or `$<skill>` (Codex backend / `$` composer) | Inherits active provider policy |
 
 ---
 

@@ -17,7 +17,7 @@ Each skill lives in its own top-level folder with a `SKILL.md` definition, a ded
 |---|---|---|---|---|---|
 | **[`agent-cognitive-freedom`](agent-cognitive-freedom/README.md)** | Design & audit workflows, skills, rules, and specs for **low bloat, high result** (intent + DONE first, clear hard boundaries, earn every layer, honor locked rulings) | Auto + Manual | `/agent-cognitive-freedom` | `$agent-cognitive-freedom` | [`README.md`](agent-cognitive-freedom/README.md) · [`SKILL.md`](agent-cognitive-freedom/SKILL.md) · [`Standard`](agent-cognitive-freedom/references/COGNITIVE-FREEDOM-STANDARD.md) |
 | **[`delusional`](delusional/README.md)** | Rewrite a prompt to aim **10x–100x higher** with a tame ceiling, lever, hard invariant, and proof bar — outputs the sharper prompt and stops | Manual only | `/delusional` | `$delusional` | [`README.md`](delusional/README.md) · [`SKILL.md`](delusional/SKILL.md) · [`openai.yaml`](delusional/agents/openai.yaml) |
-| **[`meeting-state-compiler`](meeting-state-compiler/README.md)** (`v1.0.1`) | Turn messy meeting transcripts (`.txt`, `.md`, `.vtt`, `.srt`) into a verified **Meeting State Artifact** in one command (`≤25%` length, `100%` verbatim quotes, `<90s` human brief, zero-transcript agent handoff) | Auto + Manual | `/meeting-state-compiler` | `$meeting-state-compiler` | [`README.md`](meeting-state-compiler/README.md) · [`SKILL.md`](meeting-state-compiler/SKILL.md) · [`Spec`](meeting-state-compiler/references/compiler-spec.md) · [`Scripts`](meeting-state-compiler/scripts/) |
+| **[`meeting-state-compiler`](meeting-state-compiler/README.md)** (`v2.0.0`) | Turn messy meeting transcripts (`.txt`, `.md`, `.vtt`, `.srt`) into a verified **3-file Meeting Intelligence Suite** in one command: Executive Summary (`.summary.md`), standalone Master Document (`.master.md`), and machine-exact State Record (`.state.md`, `≤25%` length, `100%` verbatim quotes) | Auto + Manual | `/meeting-state-compiler` | `$meeting-state-compiler` | [`README.md`](meeting-state-compiler/README.md) · [`SKILL.md`](meeting-state-compiler/SKILL.md) · [`Specs`](meeting-state-compiler/references/) · [`Scripts`](meeting-state-compiler/scripts/) |
 
 ---
 
@@ -54,19 +54,19 @@ Each skill lives in its own top-level folder with a `SKILL.md` definition, a ded
 
 </details>
 
-### [`meeting-state-compiler`](meeting-state-compiler/README.md) (`v1.0.1`)
-> **One-command meeting transcript compiler for humans (`<90s`) and downstream agents.**  
-> Running `/meeting-state-compiler` (or `$meeting-state-compiler`) automatically runs the full prep -> compile -> verify -> repair pipeline: stripping chatter, ranking topics by real stakes, separating finalized vs. reversed decisions, surfacing unowned tasks and `"DO NOT"` guardrails with `100%` verbatim quotes, and emitting a ready-to-execute agent handoff.
+### [`meeting-state-compiler`](meeting-state-compiler/README.md) (`v2.0.0`)
+> **One-command 3-artifact meeting intelligence suite for executives, teams, and downstream agents.**  
+> Running `/meeting-state-compiler` (or `$meeting-state-compiler`) automatically compiles and verifies three synchronized markdown files from a single source of truth: a **45–60s Executive Summary** (`.summary.md`), a **standalone Master Meeting Document** with curated verbatim blockquotes (`.master.md`), and a **`≤25%` machine-exact Compiled State Record** (`.state.md`) with full 7-block agent handoff.
 
 <details>
 <summary>Quick peek — when to reach for it</summary>
 
-- Turning raw Zoom/Teams/Otter `.vtt`/`.srt`/`.txt` transcripts into `<90s` executive alignment briefs
-- Extracting decisions, mid-call reversals, unowned `[UNSPECIFIED]` tasks, quiet dissent, and `"DO NOT"` guardrails with `100%` verbatim quote grounding
-- Generating zero-transcript-lookup handoff payloads for downstream PRD, Linear, Plane, or Asana agents
+- Turning raw Zoom/Teams/Otter `.vtt`/`.srt`/`.txt` transcripts into a 45–60s executive summary + standalone master document + agent-ready state record in one shot
+- Extracting decisions, mid-call reversals, unowned `[UNSPECIFIED]` tasks, quiet dissent, and `"DO NOT"` guardrails with `100%` verbatim quote grounding across all files
+- Giving downstream PRD, Linear, Plane, or Asana agents complete narrative + machine-graph context (`.master.md` + `.state.md`) without reopening the transcript
 
-→ Full guide, CLI usage, empirical scorecard, and install steps in [`meeting-state-compiler/README.md`](meeting-state-compiler/README.md)  
-→ Canonical `v4` compilation spec in [`meeting-state-compiler/references/compiler-spec.md`](meeting-state-compiler/references/compiler-spec.md)
+→ Full guide, 3-artifact matrix, flags, examples, and install steps in [`meeting-state-compiler/README.md`](meeting-state-compiler/README.md)  
+→ Canonical specs in [`meeting-state-compiler/references/compiler-spec.md`](meeting-state-compiler/references/compiler-spec.md) and [`meeting-state-compiler/references/human-docs-spec.md`](meeting-state-compiler/references/human-docs-spec.md)
 
 </details>
 
@@ -87,16 +87,17 @@ skills-for-agents/
 │   ├── SKILL.md                                       # Skill definition (manual-only)
 │   └── agents/
 │       └── openai.yaml                                # Codex explicit-only invocation policy
-└── meeting-state-compiler/                            # v1.0.1
-    ├── README.md                                      # Usage, CLI helpers, benchmarks & install guide
-    ├── SKILL.md                                       # Skill definition (auto + manual, Mode 1 & Mode 2)
+└── meeting-state-compiler/                            # v2.0.0 (3-artifact suite)
+    ├── README.md                                      # Operator-first guide, 3-artifact matrix, flags & install
+    ├── SKILL.md                                       # Skill definition (5-step compile-first pipeline)
     ├── agents/
     │   └── openai.yaml                                # Codex invocation policy
     ├── references/
-    │   └── compiler-spec.md                           # Canonical v4 compilation spec & rubric
+    │   ├── compiler-spec.md                           # Artifact 1 (.state.md) canonical spec & rubric
+    │   └── human-docs-spec.md                         # Artifacts 2 & 3 (.master.md & .summary.md) spec & parity rules
     └── scripts/
         ├── prep_transcript.py                         # Pre-flight word budget, defect scan & VTT/SRT normalizer
-        └── verify_compilation.py                      # Post-flight deterministic verifier (wc -w, quotes, schema, handoff)
+        └── verify_compilation.py                      # Post-flight deterministic verifier (.state.md + --master/--summary suite)
 ```
 
 ---

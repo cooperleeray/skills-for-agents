@@ -2,74 +2,94 @@
 name: meeting-state-compiler
 description: >-
   Turn any messy meeting transcript (.txt, .md, .vtt, .srt, or pasted notes) into a
-  verified Meeting State Artifact: <90-second human alignment brief, 13-category
-  decision/action/risk ledger (≤25% length, 100% verbatim quotes, 0% noise leakage),
-  and zero-transcript downstream agent handoff. Running /meeting-state-compiler runs
-  the entire prep -> compile -> verify -> repair pipeline end to end.
+  verified 3-artifact Meeting Intelligence Suite by default: (1) Compiled State Record
+  (.state.md: ≤25% length, 100% verbatim quotes, 13 categories + 7-block agent handoff),
+  (2) Master Meeting Document (.master.md: standalone expanded human + agent intake with
+  curated verbatim quotes), and (3) High-Level Summary (.summary.md: 45–60s executive
+  digest mirroring the exact same topics and IDs). Running /meeting-state-compiler runs
+  the entire prep -> compile -> synthesize -> verify -> repair pipeline end to end.
 license: MIT
 compatibility: claude, codex, antigravity, t3-code
 metadata:
-  version: "1.0.1"
+  version: "2.0.0"
 ---
 
-# Meeting State-Compiler (`v1.0.1`)
+# Meeting State-Compiler (`v2.0.0`)
 
-Turns a raw meeting transcript into a structured, verified **Meeting State Artifact** — not a chronological prose summary.
+Turns any raw meeting transcript into a **verified 3-artifact Meeting Intelligence Suite** — generated together by default from one command so humans and downstream agents share a single, zero-drift source of truth:
 
-Full compilation rules, scoring rubric, section budgets, and format exemplar: [`references/compiler-spec.md`](references/compiler-spec.md).
+1. **`<stem>.state.md` — Compiled State Record:** Machine-exact backbone (`≤25%` length, `100%` exact-line 3–6w quotes, all 13 categories + 7-block agent handoff).
+2. **`<stem>.master.md` — Master Meeting Document:** Standalone, expanded human-first document organized by thru-lines and state changes (never chronology), with curated high-value verbatim blockquotes — paired with `.state.md` as the complete agent context intake.
+3. **`<stem>.summary.md` — High-Level Meeting Summary:** Heavily compressed, 45–60s skimmable executive digest mirroring the exact same thru-lines, major topics (`T1..Tn`), and canonical IDs as `.master.md`.
+
+Canonical specifications:
+- Artifact 1 (`.state.md`): [`references/compiler-spec.md`](references/compiler-spec.md)
+- Artifacts 2 & 3 (`.master.md` & `.summary.md`): [`references/human-docs-spec.md`](references/human-docs-spec.md)
 
 ---
 
-## Default Behavior (What Happens on a Bare `/meeting-state-compiler` Run)
+## Default Behavior (5-Step Compile-First Pipeline on Bare `/meeting-state-compiler`)
 
-Invoking `/meeting-state-compiler` (Claude Code, Antigravity, T3 Code Claude backend) or `$meeting-state-compiler` (Codex, T3 Code Codex backend) **automatically runs the entire 4-step pipeline from start to finish**:
+Invoking `/meeting-state-compiler` (Claude Code, Antigravity, T3 Code Claude backend) or `$meeting-state-compiler` (Codex, T3 Code Codex backend) **automatically runs all 5 steps from start to finish**:
 
 1. **Locate input:**
-   - If the user passed a file path (`.txt`, `.md`, `.vtt`, `.srt`) or pasted transcript text, use it immediately.
+   - Use the provided file path (`.txt`, `.md`, `.vtt`, `.srt`) or pasted transcript text.
    - If invoked completely bare with no transcript attached, use the transcript already in the current conversation; if none exists, ask once: *"Paste your transcript or provide its file path (`.txt`, `.md`, `.vtt`, `.srt`)."*
 2. **Pre-flight prep** *(automatic when shell/Python is available; skipped with `--no-scripts`)*:
    - Run `python3 -B scripts/prep_transcript.py <input> --out-normalized <scratch_path>` (script path relative to this skill's directory).
-   - Computes exact `source_words`, `21%` target / `25%` hard caps, scans literal `[inaudible]`/`[crosstalk]`/`[muffled]`/`[unclear]` lines, and normalizes `.vtt`/`.srt`/unnumbered text into `L###` lines in a temporary scratch location (never mutating the original transcript and never writing inside the skill folder).
-3. **Compile the full 3-part Meeting State Artifact** strictly per [`references/compiler-spec.md`](references/compiler-spec.md):
-   - **Part A (`<90s` Human Alignment Brief):** Identity, explicit/implicit goals, mid-call shifts, silent misalignments, takeaways, and topics ranked by true stakes (`S`-score, never airtime).
-   - **Part B (13-Category State Ledger):** Finalized vs. Reversed decisions, rejected options, action items (`[UNSPECIFIED]` when unowned), soft promises, risks, unresolved tensions, open questions, hard data/artifacts, and a 1-line Discarded Noise Log.
-   - **Part C (Downstream Agent Handoff):** `Before -> After` delta, dependency graph, clarification queue, authority map, passing `"DO NOT"` guardrails, consistency-checked next-step triggers, and audio defect audit flags.
-4. **Verify & Auto-Repair** *(automatic when shell/Python is available; skipped with `--no-scripts`)*:
-   - Run `python3 -B scripts/verify_compilation.py <lined_transcript> <compiled_output> --max-ratio <N>` (default `25.0`, script path relative to this skill's directory).
-   - Checks exact `wc -w ≤ max_ratio`, `100%` exact-line & speaker verbatim quotes, `0` quoteless citations, `0` cramming, `22/22` required headings, defect coverage, `14.3`/`14.6` consistency, and `0` exemplar bleed.
-   - If verification exits `1`, execute **at most 1 targeted repair pass** fixing only the reported failures and re-run `verify_compilation.py`. If a physical ceiling still blocks pass (e.g., a very short ultra-dense transcript), report the exact measured numbers candidly.
+   - Measures exact `source_words`, computes `21%` target / `25%` hard caps, pre-scans literal `[inaudible]`/`[crosstalk]`/`[muffled]`/`[unclear]` lines, and normalizes `.vtt`/`.srt`/unnumbered text into `L###` lines in a temporary scratch location (never modifying the source transcript or writing inside the skill folder).
+3. **Compile Artifact 1 (`<stem>.state.md`) + Verify Core Truth:**
+   - Compile strictly per [`references/compiler-spec.md`](references/compiler-spec.md).
+   - Run `python3 -B scripts/verify_compilation.py <lined_transcript> <state_path> --max-ratio <N>` (default `25.0`; max 1 targeted repair pass) so the factual backbone is 100% verified **before** writing human-facing documents.
+4. **Synthesize Artifacts 2 & 3 (`<stem>.master.md` & `<stem>.summary.md`) Downstream:**
+   - Build `<stem>.master.md` strictly from the verified `<stem>.state.md` + exact curated verbatim quotes from the lined transcript per [`references/human-docs-spec.md`](references/human-docs-spec.md). Never introduce ungrounded claims or drop `[UNSPECIFIED]` tags.
+   - Distill `<stem>.summary.md` directly from `<stem>.master.md` + `<stem>.state.md`, locking **exact Topic ID & title parity (`T1..Tn`)**, **zero dropped reversals/guardrails/`[UNSPECIFIED]` gaps**, and `<60s` skimmability (`~300–550` words, `≤50%` of `.master.md` and `≤650` words hard ceiling by default).
+   - *(If `--only <state|master|summary>` is passed, emit only that artifact — still compiling `.state.md` internally first if `master` or `summary` is requested so grounding holds.)*
+5. **Cross-Artifact Suite Verification & Delivery:**
+   - Run full-suite verification:
+     ```sh
+     python3 -B scripts/verify_compilation.py <lined_transcript> <state_path> \
+       --master <master_path> --summary <summary_path> --max-ratio <N> --summary-max-words <M>
+     ```
+   - Verifies all 10 `.state.md` checks **plus** cross-artifact checks on `.master.md` & `.summary.md` (verbatim quote grounding, canonical ID parity across files, `[UNSPECIFIED]` preservation, `T1..Tn` topic parity, summary compression ceiling, companion cross-links, zero exemplar bleed).
+   - If exit `1`, execute **at most 1 targeted repair pass** on the flagged failures and re-verify.
+   - Deliver a crisp chat receipt showing links to all 3 files, verification PASS/FAIL metrics, and an inline preview of `<stem>.summary.md`.
 
 ---
 
-## Where Output Goes (Deterministic Routing)
+## Where Your 3 Output Files Go (Deterministic Routing)
 
-| How You Invoked It | Default Output Destination |
+| How You Invoked It | Default Output Location |
 |---|---|
-| **Pasted transcript in chat** (no file path) | Printed **directly in chat** (no file saved) |
-| **Transcript file path** (e.g., `./notes/call.vtt`) | Saved next to source as **`<transcript-stem>.state.md`** (e.g., `./notes/call.state.md`), plus a brief link/summary in chat |
-| **`--out <path>`** (or *"save to `<path>`"*) | Saved to **that exact path** |
-| **`--chat-only`** (or *"print in chat"*) | Printed **directly in chat** without writing a file |
-| **Active profile lens** (`for <slug>` in a profile-enabled workspace) | Saved inside `<active-workspace>/profiles/<slug>/runs/<run-id>/` |
+| **Transcript file path** (e.g., `./calls/q3_sync.vtt`) | Saves **`./calls/q3_sync.state.md`**, **`./calls/q3_sync.master.md`**, and **`./calls/q3_sync.summary.md`** + prints `summary.md` & links in chat |
+| **Pasted transcript in chat** (inside a workspace) | Saves **`./meeting-outputs/<YYYY-MM-DD>-<meeting-slug>/{state.md,master.md,summary.md}`** + prints `summary.md` & links in chat *(if no active workspace exists, prints all 3 clearly delimited sections in chat)* |
+| **`--out-dir <dir>`** (or *"save to `<dir>`"*) | Saves `<dir>/<stem>.state.md`, `<dir>/<stem>.master.md`, `<dir>/<stem>.summary.md` |
+| **`--out <path/name.md>`** | Uses parent dir + stem to write `<stem>.state.md`, `<stem>.master.md`, `<stem>.summary.md` |
+| **`--chat-only`** (or *"print in chat"*) | Prints the compiled output directly in chat without writing files |
+| **Active profile lens** (`for <slug>` in a profile-enabled workspace) | Saves all 3 files inside `<active-workspace>/profiles/<slug>/runs/<run-id>/` |
 
-- **Zero-Pollution Guarantee:** Never write normalized copies, temp files, or compiled outputs inside the skill installation folder (`~/.claude/skills`, `~/.agents/skills`, `~/.gemini/config/skills`, or `~/.local/share/agent-skills`). Put any temporary normalized transcript in `/tmp/` or the output directory's scratch subfolder and clean it up if unneeded.
+- **Zero-Pollution Guarantee:** Never write normalized transcripts, temp files, or compiled outputs inside the skill installation directory (`~/.claude/skills`, `~/.agents/skills`, `~/.gemini/config/skills`, or `~/.local/share/agent-skills`). Put temporary normalized copies in `/tmp/` and clean them up when finished.
 
 ---
 
 ## Supported Options & Flags
 
-All options are optional — a bare invocation uses the defaults below:
+All options are optional — a bare invocation runs the full 3-artifact suite with defaults:
 
 | Option | Default | Effect |
 |---|---|---|
-| `--out <path>` | Chat (pasted) or `<stem>.state.md` (file) | Write the final compiled artifact to `<path>` |
-| `--chat-only` | Off | Print the full compiled artifact in chat; do not create a file |
-| `--max-ratio <N>` | `25` (`25%`) | Override the raw `wc -w` compression ceiling (useful for short <1,500-word dense calls, e.g., `--max-ratio 35`) |
-| `--no-scripts` | Off (Mode 1 default) | Skip Python pre-flight & post-flight scripts (Mode 2 text-only); labels `C7` as `[ESTIMATED — verify via wc -w]` |
-| `fresh` / `for <slug>` | Ask 1-line gate only in profile-enabled workspaces | Explicitly choose no-profile (`fresh`) or mount an entity profile read-only (`for <slug>`) |
+| `--out-dir <dir>` | Source folder (file) or `./meeting-outputs/<date>-<slug>/` (pasted) | Directory where all 3 markdown files are written |
+| `--out <path>` | Derived from input | Explicit base path (`<stem>.state.md`, `<stem>.master.md`, `<stem>.summary.md`) |
+| `--only <state\|master\|summary>` | `all` (generates all 3) | Emit only one artifact instead of all 3 |
+| `--chat-only` | Off | Print output directly in chat; write no files |
+| `--max-ratio <N>` | `25` (`25%`) | Override `.state.md` raw `wc -w` compression ceiling (e.g., `--max-ratio 35` for very short dense calls) |
+| `--summary-max-words <N>` | `650` | Override `.summary.md` word-count ceiling |
+| `--no-scripts` | Off (Mode 1 verified default) | Pure text-only Mode 2 without Python scripts; marks `C7` `[ESTIMATED — verify via wc -w]` |
+| `fresh` / `for <slug>` | Ask 1-line gate only in profile-enabled workspaces | Run with no profile (`fresh`) or mount an entity profile read-only (`for <slug>`) |
 
 ---
 
 ## Model-Tier Guidance (Empirical)
 
-- **Frontier reasoning models:** `98.9%+` needle recall, `100%` exact-line verbatim quote grounding, `0%` noise leakage, `PASS` `<90s` human scan, and `≤25.0%` raw `wc -w` via Mode 1 verification.
-- **Small / fast non-thinking models:** Always keep Mode 1 verification enabled (do not pass `--no-scripts`) to catch verbosity (`43%–59%`), quote drift, and role/owner fabrication.
+- **Frontier reasoning models:** `98.9%–100%` needle recall, `100%` exact-line verbatim quote grounding, `0%` noise leakage, `≤25.0%` raw `wc -w` on `.state.md`, and cohesive cross-artifact parity across `.master.md` and `.summary.md`.
+- **Small / fast non-thinking models:** Always keep Mode 1 verification enabled (never pass `--no-scripts`) to catch verbosity, quote drift, and cross-file fabrication.
